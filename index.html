@@ -1,0 +1,3721 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drama Ministry GMS — Volunteer & Service Management</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- SheetJS (XLSX) untuk Import & Export Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 768px) {
+      .mobile-safe-bottom {
+        padding-bottom: 5.5rem;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden items-center justify-center p-4 overflow-y-auto">
+    <div id="modal-content" class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[90vh] overflow-y-auto fade-in"></div>
+  </div>
+
+  <!-- Main App Root -->
+  <div id="app" class="flex-1 flex flex-col"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. KONFIGURASI SUPABASE & DATA AWAL
+     * =========================================================================
+     */
+    const SUPABASE_URL = 'https://jhnpgpmtytlnyunaecwk.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_sBdXvWRh_0AS6osgcNLtvg_1I-EhlsW';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const INITIAL_VOLUNTEERS = [
+      { NAMA: "Agnes Maria Wikanta", NIJ: "24228" },
+      { NAMA: "Agustini", NIJ: "160861" },
+      { NAMA: "Anastasia Benita Siswanto", NIJ: "152783" },
+      { NAMA: "Andrew Adrianto", NIJ: "111862" },
+      { NAMA: "Andri Tanuwijaya", NIJ: "21363" },
+      { NAMA: "Arnold Tennes Anggen", NIJ: "21657" },
+      { NAMA: "Bezaleel S.", NIJ: "22003689" },
+      { NAMA: "Billy Kurniawan", NIJ: "20004213" },
+      { NAMA: "Calista", NIJ: "140799" },
+      { NAMA: "Daniel Dermawan", NIJ: "20003452" },
+      { NAMA: "Desy Tako", NIJ: "21578" },
+      { NAMA: "Elizabeth Karyadi", NIJ: "111013" },
+      { NAMA: "Elizabeth Patricia", NIJ: "181589" },
+      { NAMA: "Elvio Chen", NIJ: "22011365" },
+      { NAMA: "Erlina Anggraeni", NIJ: "130333" },
+      { NAMA: "Ester Yenie Widjojo", NIJ: "151857" },
+      { NAMA: "Felix Pinasthika", NIJ: "91125" },
+      { NAMA: "Fransiska Januar Prasetyawati", NIJ: "130297" },
+      { NAMA: "Georgiana", NIJ: "130199" },
+      { NAMA: "Giselle joellyn Tjandra", NIJ: "22222" },
+      { NAMA: "Go Hwei Mei", NIJ: "100238" },
+      { NAMA: "Hendrata Poernomo", NIJ: "24599" },
+      { NAMA: "Ida Puspitasari", NIJ: "130606" },
+      { NAMA: "Ivana Tantoyo", NIJ: "81172" },
+      { NAMA: "Janice Ariestiya Budiman", NIJ: "101885" },
+      { NAMA: "Jessica Novia Prabowo", NIJ: "163255" },
+      { NAMA: "Jevito Novario Affandi", NIJ: "24013339" },
+      { NAMA: "Kathleen Nethania Marciano", NIJ: "24008530" },
+      { NAMA: "L.H.Purwati", NIJ: "24007494" },
+      { NAMA: "Liana Octavia Widodo", NIJ: "21159" },
+      { NAMA: "Liany Kriwangko", NIJ: "40695" },
+      { NAMA: "Lioen Sunawan", NIJ: "23177" },
+      { NAMA: "Mery Liana", NIJ: "31541" },
+      { NAMA: "Natasya Aurel", NIJ: "154160" },
+      { NAMA: "Nicholas Francois Gunawan", NIJ: "140205" },
+      { NAMA: "Novita Sari", NIJ: "195379" },
+      { NAMA: "Otniel Geerland Candra", NIJ: "110343" },
+      { NAMA: "Patricia Yulinda Dewi Palemita", NIJ: "163738" },
+      { NAMA: "Peter Ivander S", NIJ: "190893" },
+      { NAMA: "Rapha Natanael", NIJ: "193332" },
+      { NAMA: "raisya intan puspita", NIJ: "333333" },
+      { NAMA: "Samuel Aurelio Oei", NIJ: "23010535" },
+      { NAMA: "Sharon Hiu Stevi", NIJ: "130009" },
+      { NAMA: "Sienny Angelia Hudiono", NIJ: "110985" },
+      { NAMA: "Sophie Raisa Simon", NIJ: "444444" },
+      { NAMA: "Stefanus Yosua Mamamoba", NIJ: "23016249" },
+      { NAMA: "Stanley Rafael Wibisono", NIJ: "23002520" },
+      { NAMA: "Tiara Rosyanti Mahardika", NIJ: "160969" },
+      { NAMA: "Triyogo Setiawan", NIJ: "111706" },
+      { NAMA: "Valencia Kusuma", NIJ: "20003378" },
+      { NAMA: "Valensia Budyanto", NIJ: "101701" },
+      { NAMA: "Valentine Safana Aulia Miriano", NIJ: "20000258" },
+      { NAMA: "Vania Felicia Liem", NIJ: "23015633" },
+      { NAMA: "Victor Santoso", NIJ: "24275" },
+      { NAMA: "Yeremia Vincent Taneka", NIJ: "20000534" },
+      { NAMA: "Yona Elia Simon", NIJ: "183267" },
+      { NAMA: "Yulanda Paulina", NIJ: "130335" },
+      { NAMA: "Yunita Lay Yadi", NIJ: "100405" },
+      { NAMA: "Yusuf Daniyanto Lindra", NIJ: "70206" },
+      { NAMA: "Yenmei", NIJ: "55555" }
+    ];
+
+    const CHURCH_LOCATIONS = [
+      { value: 'GMS Surabaya Barat', label: 'GMS Surabaya Barat' },
+      { value: 'GMS Surabaya Timur', label: 'GMS Surabaya Timur' },
+      { value: 'GMS Surabaya Selatan', label: 'GMS Surabaya Selatan' },
+      { value: 'GMS Surabaya Pusat Utara', label: 'GMS Surabaya Pusat Utara' },
+      { value: 'LAINNYA', label: 'Lokasi Lainnya (Isi Manual)' }
+    ];
+
+    const PROJECT_TYPES = [
+      { value: 'Drama', label: 'Drama' },
+      { value: 'Script Writing', label: 'Script Writing' },
+      { value: 'Directing', label: 'Directing' },
+      { value: 'LAINNYA', label: 'Lainnya (Isi Manual)' }
+    ];
+
+    const DEFAULT_CATEGORIES = [
+      'Ibadah Raya Umum',
+      'Pro-M',
+      'EagleKidz',
+      'Teens / Army of God',
+      'Event Spesial / KKR',
+      'Ibadah Tengah Minggu'
+    ];
+
+    const STORAGE_KEYS = {
+      VOLUNTEERS: 'gms_drama_volunteers_v3',
+      CATEGORIES: 'gms_drama_categories_v3',
+      REPORTS: 'gms_drama_reports_v3',
+      TRAININGS: 'gms_drama_trainings_v3',
+      SETTINGS: 'gms_drama_settings_v3'
+    };
+
+    /**
+     * =========================================================================
+     * 2. APPLICATION STATE & SUPABASE SYNC ENGINE
+     * =========================================================================
+     */
+    const state = {
+      activeTab: 'dashboard',
+      publicMode: null,
+      cloudStatus: 'connecting',
+      cloudError: '',
+      isSyncing: false,
+      volunteers: [],
+      categories: [],
+      reports: [],
+      trainings: [],
+      settings: {
+        secretaryEmail: 'fransiskajanuar@gmail.com',
+        secretaryName: 'Fransiska Januar (Sekretaris Drama Ministry)',
+        autoOpenMailto: false,
+        webhookUrl: ''
+      },
+      masterSearch: '',
+      reportSearch: '',
+      reportFilterLoc: 'ALL',
+      reportSearch: '',
+      reportFilterLoc: 'ALL',
+      trainingSearch: '',
+      trainingViewMode: 'grid', // 'grid' | 'list'
+      recapSearch: '',
+      recapFilterStatus: 'ALL', // ALL | ACTIVE | SERVICE_ONLY | TRAINING_ONLY | INACTIVE
+      recapDateFrom: '',
+      recapDateTo: '',
+      recapSortBy: 'total_desc', // total_desc | name_asc | service_desc | training_desc
+      formState: {
+        reportPics: [],
+        reportVolunteers: [],
+        reportScriptWriters: []
+      },
+      pendingImportRows: []
+    };
+
+    function loadLocalCache() {
+      try {
+        const savedVols = localStorage.getItem(STORAGE_KEYS.VOLUNTEERS);
+        state.volunteers = savedVols
+          ? JSON.parse(savedVols)
+          : INITIAL_VOLUNTEERS.map((v, idx) => ({
+              id: 'local_' + (idx + 1),
+              nama: v.NAMA,
+              nij: String(v.NIJ),
+              createdAt: new Date().toISOString()
+            }));
+
+        const savedCats = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
+        state.categories = savedCats ? JSON.parse(savedCats) : [...DEFAULT_CATEGORIES];
+
+        const savedReports = localStorage.getItem(STORAGE_KEYS.REPORTS);
+        state.reports = savedReports ? JSON.parse(savedReports) : [];
+
+        const savedTrainings = localStorage.getItem(STORAGE_KEYS.TRAININGS);
+        state.trainings = savedTrainings ? JSON.parse(savedTrainings) : [];
+
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (savedSettings) {
+          state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
+        }
+      } catch (err) {
+        console.error('Error loading local cache:', err);
+      }
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.VOLUNTEERS, JSON.stringify(state.volunteers));
+        localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(state.categories));
+        localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(state.reports));
+        localStorage.setItem(STORAGE_KEYS.TRAININGS, JSON.stringify(state.trainings));
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      } catch (e) {
+        console.warn('Cache save warning:', e);
+      }
+    }
+
+    function mapReportFromDB(row) {
+      return {
+        id: String(row.id),
+        tanggal: row.tanggal || getTodayISO(),
+        hariTanggal: formatIndonesianDate(row.tanggal),
+        namaAcara: row.nama_acara || '',
+        kategori: row.kategori || '',
+        lokasi: row.lokasi || '',
+        project: row.project || '',
+        judulDrama: row.judul_drama || '',
+        pics: Array.isArray(row.pics) ? row.pics : [],
+        volunteers: Array.isArray(row.volunteers) ? row.volunteers : [],
+        scriptWriter: row.script_writer || '-',
+        submittedAt: row.created_at || new Date().toISOString(),
+        source: 'Supabase Cloud'
+      };
+    }
+
+    function mapTrainingFromDB(row) {
+      return {
+        id: String(row.id),
+        judul: row.judul || '',
+        tanggal: row.tanggal || getTodayISO(),
+        hariTanggal: formatIndonesianDate(row.tanggal),
+        lokasi: row.lokasi || '',
+        pembicara: row.pembicara || '',
+        deskripsi: row.deskripsi || '',
+        attendees: Array.isArray(row.attendees) ? row.attendees : [],
+        createdAt: row.created_at || new Date().toISOString()
+      };
+    }
+
+    async function syncFromSupabase(silent = false) {
+      state.isSyncing = true;
+      if (!silent) render();
+
+      try {
+        const [volRes, catRes, repRes, trnRes] = await Promise.all([
+          db.from('volunteers').select('*').order('nama', { ascending: true }),
+          db.from('categories').select('*').order('id', { ascending: true }),
+          db.from('service_reports').select('*').order('tanggal', { ascending: false }).order('id', { ascending: false }),
+          db.from('trainings').select('*').order('tanggal', { ascending: false }).order('id', { ascending: false })
+        ]);
+
+        if (volRes.error) throw volRes.error;
+        if (catRes.error) throw catRes.error;
+        if (repRes.error) throw repRes.error;
+        if (trnRes.error) throw trnRes.error;
+
+        if (volRes.data && volRes.data.length === 0) {
+          const seedPayload = INITIAL_VOLUNTEERS.map(v => ({ nama: v.NAMA, nij: String(v.NIJ) }));
+          const { data: insertedVols } = await db.from('volunteers').insert(seedPayload).select();
+          if (insertedVols) {
+            state.volunteers = insertedVols.map(v => ({
+              id: String(v.id),
+              nama: v.nama,
+              nij: String(v.nij),
+              createdAt: v.created_at
+            }));
+          }
+        } else if (volRes.data) {
+          state.volunteers = volRes.data.map(v => ({
+            id: String(v.id),
+            nama: v.nama,
+            nij: String(v.nij),
+            createdAt: v.created_at
+          }));
+        }
+
+        if (catRes.data && catRes.data.length > 0) {
+          state.categories = catRes.data.map(c => c.name);
+        }
+
+        state.reports = (repRes.data || []).map(mapReportFromDB);
+        state.trainings = (trnRes.data || []).map(mapTrainingFromDB);
+
+        state.cloudStatus = 'connected';
+        state.cloudError = '';
+        saveLocalCache();
+      } catch (err) {
+        console.error('Supabase sync error:', err);
+        state.cloudStatus = 'offline';
+        state.cloudError = err?.message || 'Tabel Supabase belum dibuat / gagal terhubung.';
+      } finally {
+        state.isSyncing = false;
+        render();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. UTILITY FUNCTIONS
+     * =========================================================================
+     */
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function formatIndonesianDate(isoDateStr) {
+      if (!isoDateStr) return '-';
+      const cleanDate = String(isoDateStr).split('T')[0];
+      const parts = cleanDate.split('-');
+      if (parts.length !== 3) return isoDateStr;
+      const dateObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(dateObj.getTime())) return isoDateStr;
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const months = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+      return `${days[dateObj.getDay()]}, ${dateObj.getDate()} ${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+    }
+
+    function formatDateTimeID(isoStr) {
+      if (!isoStr) return '-';
+      try {
+        const d = new Date(isoStr);
+        return d.toLocaleString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch (e) {
+        return isoStr;
+      }
+    }
+
+    function showToast(message, type = 'info', duration = 3500) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        warning: 'bg-amber-500 text-white border-amber-600',
+        info: 'bg-slate-800 text-white border-slate-900'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 fade-in ${styles[type] || styles.info}`;
+      toast.innerHTML = `
+        <span>${escapeHTML(message)}</span>
+        <button onclick="this.parentElement.remove()" class="opacity-80 hover:opacity-100 font-bold text-base leading-none">&times;</button>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        if (toast.parentElement) toast.remove();
+      }, duration);
+    }
+
+    function openModal(innerHTML) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const content = document.getElementById('modal-content');
+      if (!backdrop || !content) return;
+      content.innerHTML = innerHTML;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      if (!backdrop) return;
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Berhasil disalin!') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (err) {
+        showToast('Gagal menyalin teks otomatis.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /**
+     * =========================================================================
+     * 4. ROUTING & PUBLIC URL HELPERS
+     * =========================================================================
+     */
+    function getBaseUrl() {
+      return window.location.href.split('#')[0];
+    }
+
+    function getPublicReportUrl() {
+      return `${getBaseUrl()}#laporan-publik`;
+    }
+
+    function getPublicTrainingUrl(trainingId) {
+      return `${getBaseUrl()}#absensi-training=${encodeURIComponent(trainingId)}`;
+    }
+
+    function checkRouteFromHash() {
+      const hash = window.location.hash || '';
+      if (hash === '#laporan-publik') {
+        state.publicMode = { type: 'laporan' };
+        resetReportFormPeople();
+      } else if (hash.startsWith('#absensi-training=')) {
+        const trainingId = decodeURIComponent(hash.replace('#absensi-training=', ''));
+        state.publicMode = { type: 'training', trainingId };
+      } else {
+        state.publicMode = null;
+      }
+    }
+
+    function switchToPublicReport() {
+      window.open(getPublicReportUrl(), '_blank');
+    }
+
+    function switchToPublicTraining(trainingId) {
+      window.open(getPublicTrainingUrl(trainingId), '_blank');
+    }
+
+    window.addEventListener('hashchange', () => {
+      checkRouteFromHash();
+      render();
+    });
+
+    function setTab(tabName) {
+      state.activeTab = tabName;
+      render();
+    }
+
+    /**
+     * =========================================================================
+     * 5. RECAP KEAKTIFAN VOLUNTEER ENGINE (PELAYANAN + TRAINING)
+     * =========================================================================
+     */
+    function isSamePersonMatch(masterVol, personObj) {
+      if (!masterVol || !personObj) return false;
+      const mNij = String(masterVol.nij || '').trim().toLowerCase();
+      const pNij = String(personObj.nij || '').trim().toLowerCase();
+      if (mNij && mNij !== '-' && pNij && pNij !== '-' && mNij === pNij) {
+        return true;
+      }
+      const mNama = String(masterVol.nama || '').trim().toLowerCase();
+      const pNama = String(personObj.nama || '').trim().toLowerCase();
+      return Boolean(mNama && pNama && mNama === pNama);
+    }
+
+    function parseScriptWritersFromString(swText) {
+      if (!swText || swText === '-') return [];
+      return swText.split(',').map(item => {
+        const trimmed = item.trim();
+        const match = trimmed.match(/^(.+?)\s*\(([^)]+)\)$/);
+        if (match) return { nama: match[1].trim(), nij: match[2].trim() };
+        return { nama: trimmed, nij: '-' };
+      }).filter(x => x.nama);
+    }
+
+    function computeVolunteerRecapList(dateFrom = '', dateTo = '') {
+      const cleanFrom = dateFrom ? String(dateFrom).split('T')[0] : '';
+      const cleanTo = dateTo ? String(dateTo).split('T')[0] : '';
+
+      const filteredReports = state.reports.filter(r => {
+        const d = String(r.tanggal || '').split('T')[0];
+        if (cleanFrom && d < cleanFrom) return false;
+        if (cleanTo && d > cleanTo) return false;
+        return true;
+      });
+
+      const filteredTrainings = state.trainings.filter(t => {
+        const d = String(t.tanggal || '').split('T')[0];
+        if (cleanFrom && d < cleanFrom) return false;
+        if (cleanTo && d > cleanTo) return false;
+        return true;
+      });
+
+      const totalTrainingEventsInRange = filteredTrainings.length;
+
+      return state.volunteers.map(vol => {
+        const services = [];
+
+        filteredReports.forEach(rep => {
+          const roles = [];
+          if ((rep.pics || []).some(p => isSamePersonMatch(vol, p))) roles.push('PIC');
+          if ((rep.volunteers || []).some(v => isSamePersonMatch(vol, v))) roles.push('Volunteer');
+          const swList = parseScriptWritersFromString(rep.scriptWriter);
+          if (swList.some(s => isSamePersonMatch(vol, s))) roles.push('Script Writer');
+
+          if (roles.length > 0) {
+            services.push({
+              reportId: rep.id,
+              tanggal: String(rep.tanggal || '').split('T')[0],
+              hariTanggal: rep.hariTanggal,
+              namaAcara: rep.namaAcara,
+              kategori: rep.kategori,
+              lokasi: rep.lokasi,
+              project: rep.project,
+              judulDrama: rep.judulDrama,
+              roles
+            });
+          }
+        });
+
+        services.sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
+
+        const trainingsAttended = [];
+        filteredTrainings.forEach(trn => {
+          const attMatch = (trn.attendees || []).find(a => isSamePersonMatch(vol, a));
+          if (attMatch) {
+            trainingsAttended.push({
+              trainingId: trn.id,
+              tanggal: String(trn.tanggal || '').split('T')[0],
+              hariTanggal: trn.hariTanggal,
+              judul: trn.judul,
+              lokasi: trn.lokasi,
+              pembicara: trn.pembicara || '-',
+              checkedInAt: attMatch.checkedInAt || ''
+            });
+          }
+        });
+
+        trainingsAttended.sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
+
+        const serviceCount = services.length;
+        const picCount = services.filter(s => s.roles.includes('PIC')).length;
+        const trainingCount = trainingsAttended.length;
+        const totalActivities = serviceCount + trainingCount;
+        const trainingRate = totalTrainingEventsInRange > 0
+          ? Math.round((trainingCount / totalTrainingEventsInRange) * 100)
+          : 0;
+
+        const allDates = [
+          ...services.map(s => s.tanggal),
+          ...trainingsAttended.map(t => t.tanggal)
+        ].filter(Boolean).sort((a, b) => b.localeCompare(a));
+
+        const lastActiveISO = allDates.length > 0 ? allDates[0] : '';
+        const lastActiveDate = lastActiveISO ? formatIndonesianDate(lastActiveISO) : 'Belum tercatat';
+
+        return {
+          vol,
+          services,
+          trainingsAttended,
+          serviceCount,
+          picCount,
+          trainingCount,
+          totalTrainingEventsInRange,
+          trainingRate,
+          totalActivities,
+          lastActiveISO,
+          lastActiveDate
+        };
+      });
+    }
+
+    function viewVolunteerRecapDetailModal(volId) {
+      const recapList = computeVolunteerRecapList(state.recapDateFrom, state.recapDateTo);
+      const item = recapList.find(x => String(x.vol.id) === String(volId));
+      if (!item) return;
+
+      const hasDateFilter = Boolean(state.recapDateFrom || state.recapDateTo);
+      const periodLabel = hasDateFilter
+        ? `Periode: ${state.recapDateFrom || 'Awal'} s/d ${state.recapDateTo || 'Sekarang'}`
+        : 'Semua Periode Waktu';
+
+      openModal(`
+        <div class="p-5 sm:p-6">
+          <div class="flex items-start justify-between border-b border-slate-100 pb-4 mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-extrabold text-lg flex items-center justify-center shrink-0">
+                ${escapeHTML(item.vol.nama.charAt(0).toUpperCase())}
+              </div>
+              <div>
+                <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">${escapeHTML(item.vol.nama)}</h3>
+                <div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs">
+                  <span class="font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-semibold">NIJ: ${escapeHTML(item.vol.nij)}</span>
+                  <span class="text-slate-400">•</span>
+                  <span class="text-indigo-600 font-semibold">${escapeHTML(periodLabel)}</span>
+                </div>
+              </div>
+            </div>
+            <button onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <!-- Ringkasan Statistik Volunteer -->
+          <div class="grid grid-cols-3 gap-3 mb-5">
+            <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100 text-center">
+              <div class="text-2xl font-extrabold text-indigo-700">${item.serviceCount}</div>
+              <div class="text-[11px] font-bold text-indigo-900 mt-0.5">Total Pelayanan</div>
+              ${item.picCount > 0 ? `<div class="text-[10px] text-indigo-600 mt-0.5">(${item.picCount}x sebagai PIC)</div>` : ''}
+            </div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-100 text-center">
+              <div class="text-2xl font-extrabold text-emerald-700">${item.trainingCount}<span class="text-sm font-semibold text-emerald-500">/${item.totalTrainingEventsInRange}</span></div>
+              <div class="text-[11px] font-bold text-emerald-900 mt-0.5">Hadir Training</div>
+              <div class="text-[10px] text-emerald-600 mt-0.5">(${item.trainingRate}% kehadiran)</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-100 text-center">
+              <div class="text-2xl font-extrabold text-amber-700">${item.totalActivities}</div>
+              <div class="text-[11px] font-bold text-amber-900 mt-0.5">Total Aktivitas</div>
+              <div class="text-[10px] text-amber-700 mt-0.5 truncate">Terakhir: ${escapeHTML(item.lastActiveDate.split(',')[0])}</div>
+            </div>
+          </div>
+
+          <!-- Riwayat Pelayanan -->
+          <div class="mb-5">
+            <div class="flex items-center justify-between mb-2.5">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <i data-lucide="drama" class="w-4 h-4 text-indigo-600"></i>
+                Riwayat Pelayanan (${item.serviceCount})
+              </h4>
+            </div>
+            ${item.services.length === 0
+              ? `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-400 text-center">Belum ada catatan pelayanan pada periode ini.</div>`
+              : `<div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                  ${item.services.map(srv => `
+                    <div class="p-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-200 transition text-xs">
+                      <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                        <span class="font-bold text-indigo-700">${escapeHTML(srv.hariTanggal)}</span>
+                        <div class="flex flex-wrap gap-1">
+                          ${srv.roles.map(role => `
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${role === 'PIC' ? 'bg-amber-100 text-amber-900' : role === 'Script Writer' ? 'bg-purple-100 text-purple-900' : 'bg-indigo-100 text-indigo-800'}">
+                              ${escapeHTML(role)}
+                            </span>
+                          `).join('')}
+                        </div>
+                      </div>
+                      <div class="font-extrabold text-slate-900 text-sm">${escapeHTML(srv.judulDrama)}</div>
+                      <div class="text-slate-600 mt-0.5">
+                        <strong>${escapeHTML(srv.namaAcara)}</strong> • ${escapeHTML(srv.kategori)} • ${escapeHTML(srv.lokasi)}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>`
+            }
+          </div>
+
+          <!-- Riwayat Training -->
+          <div class="mb-5">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 mb-2.5">
+              <i data-lucide="graduation-cap" class="w-4 h-4 text-emerald-600"></i>
+              Riwayat Kehadiran Training (${item.trainingCount})
+            </h4>
+            ${item.trainingsAttended.length === 0
+              ? `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-400 text-center">Belum ada catatan kehadiran training pada periode ini.</div>`
+              : `<div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  ${item.trainingsAttended.map(trn => `
+                    <div class="p-3 rounded-xl border border-emerald-200/80 bg-emerald-50/40 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <div class="font-bold text-emerald-800">${escapeHTML(trn.hariTanggal)}</div>
+                        <div class="font-extrabold text-slate-900 text-sm mt-0.5">${escapeHTML(trn.judul)}</div>
+                        <div class="text-slate-500 mt-0.5">${escapeHTML(trn.lokasi)} ${trn.pembicara && trn.pembicara !== '-' ? '• Pembicara: ' + escapeHTML(trn.pembicara) : ''}</div>
+                      </div>
+                      <span class="self-start sm:self-center px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] shrink-0">
+                        ✓ Hadir
+                      </span>
+                    </div>
+                  `).join('')}
+                </div>`
+            }
+          </div>
+
+          <div class="flex justify-between items-center pt-3 border-t border-slate-100">
+            <button type="button" onclick="exportSingleVolunteerRecapExcel('${item.vol.id}')"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Recap Volunteer Ini
+            </button>
+            <button onclick="closeModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900">
+              Tutup
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function exportRecapToExcel() {
+      const recapList = computeVolunteerRecapList(state.recapDateFrom, state.recapDateTo);
+
+      // Sheet 1: Ringkasan per Volunteer
+      const summaryRows = recapList.map((item, idx) => ({
+        No: idx + 1,
+        'Nama Lengkap': item.vol.nama,
+        NIJ: item.vol.nij,
+        'Jumlah Pelayanan': item.serviceCount,
+        'Jumlah Jadi PIC': item.picCount,
+        'Jumlah Hadir Training': item.trainingCount,
+        'Total Sesi Training': item.totalTrainingEventsInRange,
+        'Persentase Training (%)': `${item.trainingRate}%`,
+        'Total Aktivitas': item.totalActivities,
+        'Aktivitas Terakhir': item.lastActiveDate,
+        'Rincian Pelayanan (Tanggal - Acara - Judul)': item.services.length > 0
+          ? item.services.map(s => `${s.hariTanggal} | ${s.namaAcara} (${s.judulDrama}) [${s.roles.join('/')}]`).join('; ')
+          : '-',
+        'Rincian Training (Tanggal - Judul)': item.trainingsAttended.length > 0
+          ? item.trainingsAttended.map(t => `${t.hariTanggal} | ${t.judul}`).join('; ')
+          : '-'
+      }));
+
+      // Sheet 2: Log Detail Semua Aktivitas per Baris
+      const detailRows = [];
+      recapList.forEach(item => {
+        item.services.forEach(s => {
+          detailRows.push({
+            'Nama Volunteer': item.vol.nama,
+            NIJ: item.vol.nij,
+            'Jenis Aktivitas': 'Pelayanan',
+            'Tanggal (ISO)': s.tanggal,
+            'Hari / Tanggal': s.hariTanggal,
+            'Nama Acara / Training': s.namaAcara,
+            'Judul Drama / Materi': s.judulDrama,
+            Kategori: s.kategori,
+            'Lokasi Gereja': s.lokasi,
+            Peran: s.roles.join(', ')
+          });
+        });
+        item.trainingsAttended.forEach(t => {
+          detailRows.push({
+            'Nama Volunteer': item.vol.nama,
+            NIJ: item.vol.nij,
+            'Jenis Aktivitas': 'Training',
+            'Tanggal (ISO)': t.tanggal,
+            'Hari / Tanggal': t.hariTanggal,
+            'Nama Acara / Training': t.judul,
+            'Judul Drama / Materi': t.pembicara !== '-' ? `Pembicara: ${t.pembicara}` : '-',
+            Kategori: 'Training',
+            'Lokasi Gereja': t.lokasi,
+            Peran: 'Peserta'
+          });
+        });
+      });
+
+      const wb = XLSX.utils.book_new();
+      const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+      const wsDetail = XLSX.utils.json_to_sheet(detailRows.length > 0 ? detailRows : [{ Info: 'Belum ada data aktivitas' }]);
+
+      XLSX.utils.book_append_sheet(wb, wsSummary, 'Ringkasan Keaktifan');
+      XLSX.utils.book_append_sheet(wb, wsDetail, 'Detail Riwayat Aktivitas');
+
+      XLSX.writeFile(wb, `Recap_Keaktifan_Volunteer_Drama_GMS_${getTodayISO()}.xlsx`);
+      showToast('File Excel Recap Keaktifan berhasil diunduh (2 Sheet).', 'success');
+    }
+
+    function exportSingleVolunteerRecapExcel(volId) {
+      const recapList = computeVolunteerRecapList(state.recapDateFrom, state.recapDateTo);
+      const item = recapList.find(x => String(x.vol.id) === String(volId));
+      if (!item) return;
+
+      const rows = [
+        ...item.services.map((s, i) => ({
+          No: i + 1,
+          Jenis: 'Pelayanan',
+          'Hari / Tanggal': s.hariTanggal,
+          'Nama Acara / Training': s.namaAcara,
+          'Judul Drama': s.judulDrama,
+          Kategori: s.kategori,
+          Lokasi: s.lokasi,
+          Peran: s.roles.join(', ')
+        })),
+        ...item.trainingsAttended.map((t, i) => ({
+          No: item.services.length + i + 1,
+          Jenis: 'Training',
+          'Hari / Tanggal': t.hariTanggal,
+          'Nama Acara / Training': t.judul,
+          'Judul Drama': '-',
+          Kategori: 'Training',
+          Lokasi: t.lokasi,
+          Peran: 'Peserta Hadir'
+        }))
+      ];
+
+      const ws = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{ Info: 'Belum ada catatan aktivitas' }]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Riwayat Keaktifan');
+      const safeName = item.vol.nama.replace(/[^a-zA-Z0-9]/g, '_');
+      XLSX.writeFile(wb, `Recap_${safeName}_${getTodayISO()}.xlsx`);
+      showToast(`Recap ${item.vol.nama} berhasil diunduh.`, 'success');
+    }
+
+    /**
+     * =========================================================================
+     * 6. MASTER DATA VOLUNTEER (CRUD SUPABASE + IMPORT/EXPORT EXCEL)
+     * =========================================================================
+     */
+    function openAddVolunteerModal() {
+      openModal(`
+        <form onsubmit="submitAddVolunteer(event)" class="p-6 max-w-md mx-auto">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+            <h3 class="text-lg font-bold text-slate-900">Tambah Volunteer Baru</h3>
+            <button type="button" onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+              <input type="text" id="vol-add-nama" required placeholder="Contoh: Yohanes Budi Santoso"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">NIJ (Nomor Induk Jemaat) <span class="text-rose-500">*</span></label>
+              <input type="text" id="vol-add-nij" required placeholder="Contoh: 24012345"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2.5 mt-6 pt-4 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Batal</button>
+            <button type="submit" id="btn-save-vol" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700">Simpan ke Cloud</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function submitAddVolunteer(e) {
+      e.preventDefault();
+      const nama = document.getElementById('vol-add-nama').value.trim();
+      const nij = document.getElementById('vol-add-nij').value.trim();
+      if (!nama || !nij) return;
+
+      const exists = state.volunteers.some(v => v.nij.toLowerCase() === nij.toLowerCase());
+      if (exists) {
+        showToast(`NIJ ${nij} sudah terdaftar di Master Data.`, 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('btn-save-vol');
+      if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+
+      const { data, error } = await db.from('volunteers').insert([{ nama, nij }]).select().single();
+      if (error) {
+        showToast('Gagal menyimpan ke Supabase: ' + error.message, 'error');
+        if (btn) { btn.disabled = false; btn.textContent = 'Simpan ke Cloud'; }
+        return;
+      }
+
+      state.volunteers.unshift({
+        id: String(data.id),
+        nama: data.nama,
+        nij: String(data.nij),
+        createdAt: data.created_at
+      });
+      saveLocalCache();
+      closeModal();
+      showToast(`Volunteer "${nama}" tersimpan di Supabase!`, 'success');
+      render();
+    }
+
+    function openEditVolunteerModal(volId) {
+      const vol = state.volunteers.find(v => String(v.id) === String(volId));
+      if (!vol) return;
+
+      openModal(`
+        <form onsubmit="submitEditVolunteer(event, '${vol.id}')" class="p-6 max-w-md mx-auto">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+            <h3 class="text-lg font-bold text-slate-900">Edit Data Volunteer</h3>
+            <button type="button" onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+              <input type="text" id="vol-edit-nama" required value="${escapeHTML(vol.nama)}"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">NIJ <span class="text-rose-500">*</span></label>
+              <input type="text" id="vol-edit-nij" required value="${escapeHTML(vol.nij)}"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2.5 mt-6 pt-4 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Batal</button>
+            <button type="submit" id="btn-edit-vol" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700">Simpan Perubahan</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function submitEditVolunteer(e, volId) {
+      e.preventDefault();
+      const nama = document.getElementById('vol-edit-nama').value.trim();
+      const nij = document.getElementById('vol-edit-nij').value.trim();
+      if (!nama || !nij) return;
+
+      const btn = document.getElementById('btn-edit-vol');
+      if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+
+      const { error } = await db.from('volunteers').update({ nama, nij }).eq('id', volId);
+      if (error) {
+        showToast('Gagal update di Supabase: ' + error.message, 'error');
+        if (btn) { btn.disabled = false; btn.textContent = 'Simpan Perubahan'; }
+        return;
+      }
+
+      const idx = state.volunteers.findIndex(v => String(v.id) === String(volId));
+      if (idx !== -1) state.volunteers[idx] = { ...state.volunteers[idx], nama, nij };
+      saveLocalCache();
+      closeModal();
+      showToast('Data volunteer berhasil diperbarui di Supabase.', 'success');
+      render();
+    }
+
+    function deleteVolunteer(volId) {
+      const vol = state.volunteers.find(v => String(v.id) === String(volId));
+      if (!vol) return;
+      openModal(`
+        <div class="p-6 max-w-md mx-auto">
+          <h3 class="text-lg font-bold text-slate-900 mb-2">Hapus Volunteer?</h3>
+          <p class="text-sm text-slate-600 mb-5">Hapus <strong>${escapeHTML(vol.nama)}</strong> (NIJ: ${escapeHTML(vol.nij)}) dari Master Data?</p>
+          <div class="flex justify-end gap-2.5">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Batal</button>
+            <button onclick="confirmDeleteVolunteer('${vol.id}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">Ya, Hapus</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function confirmDeleteVolunteer(volId) {
+      const { error } = await db.from('volunteers').delete().eq('id', volId);
+      if (error) {
+        showToast('Gagal menghapus: ' + error.message, 'error');
+        return;
+      }
+      state.volunteers = state.volunteers.filter(v => String(v.id) !== String(volId));
+      saveLocalCache();
+      closeModal();
+      showToast('Volunteer dihapus dari Supabase.', 'info');
+      render();
+    }
+
+    function handleExcelFileUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const targetSheetName = workbook.SheetNames.includes('Nama Volunteer')
+            ? 'Nama Volunteer'
+            : workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[targetSheetName];
+          const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+          const parsed = [];
+          rawRows.forEach(row => {
+            const keys = Object.keys(row);
+            const nameKey = keys.find(k => /nama/i.test(k));
+            const nijKey = keys.find(k => /nij|nomor|id/i.test(k));
+            const nama = nameKey ? String(row[nameKey]).trim() : '';
+            const nij = nijKey ? String(row[nijKey]).trim() : '';
+            if (nama) {
+              const isDuplicate = state.volunteers.some(
+                v => (nij && v.nij.toLowerCase() === nij.toLowerCase()) || v.nama.toLowerCase() === nama.toLowerCase()
+              );
+              parsed.push({ nama, nij: nij || '-' + Date.now(), isDuplicate });
+            }
+          });
+
+          if (parsed.length === 0) {
+            showToast('Tidak ditemukan kolom Nama Lengkap / NIJ pada file Excel.', 'error');
+            input.value = '';
+            return;
+          }
+
+          state.pendingImportRows = parsed;
+          const newCount = parsed.filter(p => !p.isDuplicate).length;
+          const dupCount = parsed.filter(p => p.isDuplicate).length;
+
+          openModal(`
+            <div class="p-6">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+                <div>
+                  <h3 class="text-lg font-bold text-slate-900">Pratinjau Import Excel ke Supabase</h3>
+                  <p class="text-xs text-slate-500">Sheet: <strong>${escapeHTML(targetSheetName)}</strong> • Total terbaca: ${parsed.length} baris</p>
+                </div>
+                <button onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
+                  <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 mb-4 text-xs">
+                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                  <div class="font-bold text-lg">${newCount}</div>
+                  <div>Data Baru (Siap Unggah ke Cloud)</div>
+                </div>
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+                  <div class="font-bold text-lg">${dupCount}</div>
+                  <div>Sudah Terdaftar (Akan Dilewati)</div>
+                </div>
+              </div>
+
+              <div class="max-h-60 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 text-xs mb-5">
+                ${parsed.map(item => `
+                  <div class="px-3.5 py-2 flex items-center justify-between ${item.isDuplicate ? 'bg-slate-50 text-slate-400' : 'bg-white text-slate-800'}">
+                    <div>
+                      <span class="font-semibold">${escapeHTML(item.nama)}</span>
+                      <span class="ml-2 font-mono text-[11px] text-slate-500">NIJ: ${escapeHTML(item.nij)}</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${item.isDuplicate ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
+                      ${item.isDuplicate ? 'Duplikat' : 'Baru'}
+                    </span>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="flex justify-end gap-2.5">
+                <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Batal</button>
+                <button onclick="confirmExcelImport()" id="btn-confirm-import" ${newCount === 0 ? 'disabled' : ''}
+                  class="px-5 py-2 rounded-xl bg-indigo-600 disabled:bg-slate-300 text-white text-sm font-bold hover:bg-indigo-700">
+                  Import ${newCount} Data ke Supabase
+                </button>
+              </div>
+            </div>
+          `);
+        } catch (err) {
+          showToast('Gagal membaca file Excel. Pastikan format .xlsx / .xls valid.', 'error');
+        }
+        input.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    async function confirmExcelImport() {
+      const toAdd = state.pendingImportRows.filter(p => !p.isDuplicate).map(item => ({
+        nama: item.nama,
+        nij: item.nij
+      }));
+      if (toAdd.length === 0) return;
+
+      const btn = document.getElementById('btn-confirm-import');
+      if (btn) { btn.disabled = true; btn.textContent = 'Mengunggah ke Supabase...'; }
+
+      const { error } = await db.from('volunteers').upsert(toAdd, { onConflict: 'nij', ignoreDuplicates: true });
+      if (error) {
+        showToast('Gagal import ke Supabase: ' + error.message, 'error');
+        if (btn) { btn.disabled = false; btn.textContent = 'Coba Lagi'; }
+        return;
+      }
+
+      state.pendingImportRows = [];
+      closeModal();
+      showToast(`${toAdd.length} volunteer baru berhasil diimpor ke Supabase!`, 'success');
+      await syncFromSupabase(true);
+    }
+
+    function exportVolunteersToExcel() {
+      const rows = state.volunteers.map((v, i) => ({
+        No: i + 1,
+        'Nama Lengkap': v.nama,
+        NIJ: v.nij
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Nama Volunteer');
+      XLSX.writeFile(wb, `Master_Data_Volunteer_Drama_GMS_${getTodayISO()}.xlsx`);
+      showToast('File Excel Master Data berhasil diunduh.', 'success');
+    }
+
+    /**
+     * =========================================================================
+     * 7. MULTI-SELECT VOLUNTEER / PIC / SCRIPT WRITER PICKER COMPONENT
+     * =========================================================================
+     */
+    function resetReportFormPeople() {
+      state.formState.reportPics = [];
+      state.formState.reportVolunteers = [];
+      state.formState.reportScriptWriters = [];
+    }
+
+    function renderMultiPersonPicker(fieldKey, label, placeholder, isRequired = false) {
+      const selectedList = state.formState[fieldKey] || [];
+      return `
+        <div class="space-y-2" id="picker-wrapper-${fieldKey}">
+          <div class="flex items-center justify-between">
+            <label class="block text-sm font-semibold text-slate-700">
+              ${escapeHTML(label)} ${isRequired ? '<span class="text-rose-500">*</span>' : '<span class="text-xs font-normal text-slate-400">(Opsional)</span>'}
+            </label>
+            <span class="text-xs font-bold text-indigo-600">${selectedList.length} terpilih</span>
+          </div>
+
+          <div id="chips-${fieldKey}" class="flex flex-wrap gap-1.5 min-h-[28px]">
+            ${selectedList.length === 0
+              ? `<span class="text-xs text-slate-400 italic">Belum ada yang dipilih...</span>`
+              : selectedList.map((person, idx) => `
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${person.isManual ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-indigo-100 text-indigo-900 border border-indigo-200'}">
+                    <span>${escapeHTML(person.nama)}</span>
+                    <span class="opacity-70 font-mono text-[11px]">(${escapeHTML(person.nij)})</span>
+                    <button type="button" onclick="removePersonFromPicker('${fieldKey}', ${idx})" class="hover:text-rose-600 font-bold ml-0.5">&times;</button>
+                  </span>
+                `).join('')
+            }
+          </div>
+
+          <div class="relative">
+            <input type="text" id="search-${fieldKey}"
+              oninput="handlePersonSearchInput('${fieldKey}', this.value)"
+              onfocus="handlePersonSearchInput('${fieldKey}', this.value)"
+              placeholder="${escapeHTML(placeholder)}"
+              autocomplete="off"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white" />
+            <div id="dropdown-${fieldKey}" class="hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto divide-y divide-slate-100"></div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="button" onclick="toggleManualPersonBox('${fieldKey}')"
+              class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+              <span>+ Nama belum terdaftar di Master Data? Tambah manual</span>
+            </button>
+          </div>
+
+          <div id="manual-box-${fieldKey}" class="hidden p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+            <div class="text-xs font-bold text-amber-900">Tambah Manual (Belum Terdaftar)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" id="manual-nama-${fieldKey}" placeholder="Nama Lengkap *"
+                class="sm:col-span-2 px-3 py-2 rounded-lg border border-amber-300 text-xs bg-white outline-none focus:ring-2 focus:ring-amber-500" />
+              <input type="text" id="manual-nij-${fieldKey}" placeholder="NIJ (Opsional)"
+                class="px-3 py-2 rounded-lg border border-amber-300 text-xs font-mono bg-white outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="toggleManualPersonBox('${fieldKey}')" class="px-2.5 py-1 text-xs text-slate-600">Batal</button>
+              <button type="button" onclick="addManualPersonToPicker('${fieldKey}')"
+                class="px-3 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold hover:bg-amber-700">
+                Tambahkan
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function handlePersonSearchInput(fieldKey, query) {
+      const dropdown = document.getElementById(`dropdown-${fieldKey}`);
+      if (!dropdown) return;
+
+      const q = (query || '').trim().toLowerCase();
+      if (!q) {
+        dropdown.classList.add('hidden');
+        return;
+      }
+
+      const selected = state.formState[fieldKey] || [];
+      const matches = state.volunteers
+        .filter(v => v.nama.toLowerCase().includes(q) || v.nij.toLowerCase().includes(q))
+        .slice(0, 12);
+
+      if (matches.length === 0) {
+        dropdown.innerHTML = `
+          <div class="p-3 text-xs text-slate-500">
+            Tidak ditemukan "<strong>${escapeHTML(query)}</strong>" di Master Data. Gunakan tombol <em>Tambah manual</em> di bawah.
+          </div>
+        `;
+      } else {
+        dropdown.innerHTML = matches.map(v => {
+          const already = selected.some(s => s.nama.toLowerCase() === v.nama.toLowerCase() && s.nij === v.nij);
+          return `
+            <button type="button" ${already ? 'disabled' : ''}
+              onclick="selectVolunteerForPicker('${fieldKey}', '${escapeHTML(v.nama).replace(/'/g, "\\'")}', '${escapeHTML(v.nij).replace(/'/g, "\\'")}')"
+              class="w-full text-left px-3.5 py-2.5 text-xs flex items-center justify-between hover:bg-indigo-50 ${already ? 'opacity-50 bg-slate-50 cursor-not-allowed' : ''}">
+              <div>
+                <div class="font-bold text-slate-800">${escapeHTML(v.nama)}</div>
+                <div class="text-[11px] font-mono text-slate-500">NIJ: ${escapeHTML(v.nij)}</div>
+              </div>
+              <span class="text-[11px] font-bold ${already ? 'text-slate-400' : 'text-indigo-600'}">
+                ${already ? 'Sudah dipilih' : '+ Pilih'}
+              </span>
+            </button>
+          `;
+        }).join('');
+      }
+      dropdown.classList.remove('hidden');
+    }
+
+    function selectVolunteerForPicker(fieldKey, nama, nij) {
+      const list = state.formState[fieldKey] || [];
+      if (!list.some(item => item.nama === nama && item.nij === nij)) {
+        list.push({ nama, nij, isManual: false });
+        state.formState[fieldKey] = list;
+      }
+      const input = document.getElementById(`search-${fieldKey}`);
+      const dropdown = document.getElementById(`dropdown-${fieldKey}`);
+      if (input) input.value = '';
+      if (dropdown) dropdown.classList.add('hidden');
+      refreshPickerChips(fieldKey);
+    }
+
+    function toggleManualPersonBox(fieldKey) {
+      const box = document.getElementById(`manual-box-${fieldKey}`);
+      if (box) box.classList.toggle('hidden');
+    }
+
+    function addManualPersonToPicker(fieldKey) {
+      const namaEl = document.getElementById(`manual-nama-${fieldKey}`);
+      const nijEl = document.getElementById(`manual-nij-${fieldKey}`);
+      const nama = (namaEl?.value || '').trim();
+      const nij = (nijEl?.value || '').trim() || '-';
+      if (!nama) {
+        showToast('Masukkan Nama Lengkap terlebih dahulu.', 'warning');
+        return;
+      }
+      const list = state.formState[fieldKey] || [];
+      list.push({ nama, nij, isManual: true });
+      state.formState[fieldKey] = list;
+
+      if (namaEl) namaEl.value = '';
+      if (nijEl) nijEl.value = '';
+      toggleManualPersonBox(fieldKey);
+      refreshPickerChips(fieldKey);
+    }
+
+    function removePersonFromPicker(fieldKey, idx) {
+      const list = state.formState[fieldKey] || [];
+      list.splice(idx, 1);
+      state.formState[fieldKey] = list;
+      refreshPickerChips(fieldKey);
+    }
+
+    function refreshPickerChips(fieldKey) {
+      const container = document.getElementById(`chips-${fieldKey}`);
+      const wrapper = document.getElementById(`picker-wrapper-${fieldKey}`);
+      if (!container) return;
+      const selectedList = state.formState[fieldKey] || [];
+      const countSpan = wrapper?.querySelector('span.text-indigo-600');
+      if (countSpan) countSpan.textContent = `${selectedList.length} terpilih`;
+
+      container.innerHTML = selectedList.length === 0
+        ? `<span class="text-xs text-slate-400 italic">Belum ada yang dipilih...</span>`
+        : selectedList.map((person, idx) => `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${person.isManual ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-indigo-100 text-indigo-900 border border-indigo-200'}">
+              <span>${escapeHTML(person.nama)}</span>
+              <span class="opacity-70 font-mono text-[11px]">(${escapeHTML(person.nij)})</span>
+              <button type="button" onclick="removePersonFromPicker('${fieldKey}', ${idx})" class="hover:text-rose-600 font-bold ml-0.5">&times;</button>
+            </span>
+          `).join('');
+    }
+
+    /**
+     * =========================================================================
+     * 8. LAPORAN PELAYANAN (SUPABASE CREATE, EDIT, DELETE, EMAIL SEKRETARIS)
+     * =========================================================================
+     */
+    function handleLocationSelectChange(selectEl, manualInputId) {
+      const manualEl = document.getElementById(manualInputId);
+      if (!manualEl) return;
+      if (selectEl.value === 'LAINNYA') {
+        manualEl.classList.remove('hidden');
+        manualEl.required = true;
+        manualEl.focus();
+      } else {
+        manualEl.classList.add('hidden');
+        manualEl.required = false;
+      }
+    }
+
+    function handleProjectSelectChange(selectEl, manualInputId) {
+      const manualEl = document.getElementById(manualInputId);
+      if (!manualEl) return;
+      if (selectEl.value === 'LAINNYA') {
+        manualEl.classList.remove('hidden');
+        manualEl.required = true;
+        manualEl.focus();
+      } else {
+        manualEl.classList.add('hidden');
+        manualEl.required = false;
+      }
+    }
+
+    function updateDateDayPreview(dateInput, previewId) {
+      const previewEl = document.getElementById(previewId);
+      if (previewEl) {
+        previewEl.textContent = dateInput.value ? formatIndonesianDate(dateInput.value) : '-';
+      }
+    }
+
+    async function submitServiceReport(e, isPublic = false, editReportId = '') {
+      e.preventDefault();
+
+      const tanggal = document.getElementById('rep-tanggal').value;
+      const namaAcara = document.getElementById('rep-acara').value.trim();
+      const kategori = document.getElementById('rep-kategori').value;
+      const lokasiSelect = document.getElementById('rep-lokasi').value;
+      const lokasiManual = document.getElementById('rep-lokasi-manual').value.trim();
+      const projectSelect = document.getElementById('rep-project').value;
+      const projectManual = document.getElementById('rep-project-manual').value.trim();
+      const judulDrama = document.getElementById('rep-judul').value.trim();
+
+      const finalLokasi = lokasiSelect === 'LAINNYA' ? lokasiManual : lokasiSelect;
+      const finalProject = projectSelect === 'LAINNYA' ? projectManual : projectSelect;
+
+      const pics = [...state.formState.reportPics];
+      const volunteers = [...state.formState.reportVolunteers];
+      const scriptWriters = [...state.formState.reportScriptWriters];
+
+      if (!tanggal || !namaAcara || !kategori || !finalLokasi || !finalProject || !judulDrama) {
+        showToast('Mohon lengkapi semua kolom wajib bertanda *.', 'error');
+        return;
+      }
+      if (pics.length === 0) {
+        showToast('Pilih minimal 1 PIC Pelayanan.', 'warning');
+        return;
+      }
+      if (volunteers.length === 0) {
+        showToast('Pilih minimal 1 Volunteer yang melayani.', 'warning');
+        return;
+      }
+
+      const scriptWriterText = scriptWriters.length > 0
+        ? scriptWriters.map(s => `${s.nama}${s.nij && s.nij !== '-' ? ' (' + s.nij + ')' : ''}`).join(', ')
+        : '-';
+
+      const submitBtn = document.getElementById('btn-submit-report');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Menyimpan ke Server...';
+      }
+
+      const dbPayload = {
+        tanggal,
+        nama_acara: namaAcara,
+        kategori,
+        lokasi: finalLokasi,
+        project: finalProject,
+        judul_drama: judulDrama,
+        script_writer: scriptWriterText,
+        pics,
+        volunteers
+      };
+
+      if (editReportId) {
+        const { data, error } = await db
+          .from('service_reports')
+          .update(dbPayload)
+          .eq('id', editReportId)
+          .select()
+          .single();
+
+        if (error) {
+          showToast('Gagal mengupdate laporan di Supabase: ' + error.message, 'error');
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Simpan Perubahan Laporan'; }
+          return;
+        }
+
+        const updatedReport = { ...mapReportFromDB(data), updatedAt: new Date().toISOString() };
+        const idx = state.reports.findIndex(item => String(item.id) === String(editReportId));
+        if (idx !== -1) state.reports[idx] = updatedReport;
+        saveLocalCache();
+
+        const resendEmail = document.getElementById('rep-resend-email')?.checked;
+        if (resendEmail) dispatchSecretaryEmailNotification(updatedReport);
+
+        resetReportFormPeople();
+        closeModal();
+        showToast('Perubahan laporan tersimpan di Supabase!', 'success', 4000);
+        render();
+        return;
+      }
+
+      const { data, error } = await db
+        .from('service_reports')
+        .insert([dbPayload])
+        .select()
+        .single();
+
+      if (error) {
+        showToast('Gagal mengirim laporan: ' + error.message, 'error');
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Kirim Laporan Pelayanan'; }
+        return;
+      }
+
+      const newReport = {
+        ...mapReportFromDB(data),
+        judulDrama,
+        source: isPublic ? 'Link Publik' : 'Admin'
+      };
+
+      state.reports.unshift(newReport);
+      saveLocalCache();
+      dispatchSecretaryEmailNotification(newReport);
+      resetReportFormPeople();
+
+      if (isPublic) {
+        showPublicReportSuccessScreen(newReport);
+      } else {
+        closeModal();
+        showToast('Laporan Pelayanan tersimpan di Supabase!', 'success', 4000);
+        render();
+      }
+    }
+
+    function buildSecretaryEmailData(report) {
+      const to = state.settings.secretaryEmail || 'fransiskajanuar@gmail.com';
+      const statusLabel = report.updatedAt ? '[REVISI LAPORAN] ' : '';
+      const subject = `${statusLabel}[Laporan Pelayanan Drama GMS] ${report.judulDrama} - ${report.hariTanggal}`;
+      const picList = report.pics.map(p => `- ${p.nama} (NIJ: ${p.nij})`).join('\n');
+      const volList = report.volunteers.map((v, i) => `${i + 1}. ${v.nama} (NIJ: ${v.nij})`).join('\n');
+
+      const body = `Shalom ${state.settings.secretaryName || 'Sekretaris Drama Ministry'},
+
+Berikut adalah laporan pelayanan Drama Ministry GMS${report.updatedAt ? ' (Telah diperbarui)' : ' yang baru saja masuk'}:
+
+- Hari / Tanggal : ${report.hariTanggal}
+- Nama Acara     : ${report.namaAcara}
+- Kategori       : ${report.kategori}
+- Lokasi Gereja  : ${report.lokasi}
+- Project        : ${report.project}
+- Judul Drama    : ${report.judulDrama}
+- Script Writer  : ${report.scriptWriter || '-'}
+
+PIC Pelayanan:
+${picList}
+
+Daftar Volunteer Terlibat (${report.volunteers.length} orang):
+${volList}
+
+Dikirim pada ${formatDateTimeID(report.submittedAt)}
+--
+Sistem Manajemen Pelayanan Drama Ministry GMS`;
+
+      const mailtoUrl = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      return { to, subject, body, mailtoUrl };
+    }
+
+    function dispatchSecretaryEmailNotification(report) {
+      const emailData = buildSecretaryEmailData(report);
+
+      if (state.settings.webhookUrl) {
+        fetch(state.settings.webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: emailData.to,
+            subject: emailData.subject,
+            body: emailData.body,
+            report
+          })
+        }).catch(err => console.warn('Webhook error:', err));
+      }
+
+      if (state.settings.autoOpenMailto) {
+        window.open(emailData.mailtoUrl, '_blank');
+      }
+    }
+
+    function openNewReportModal() {
+      resetReportFormPeople();
+      openModal(`
+        <div class="p-5 sm:p-6">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Buat Laporan Pelayanan Baru</h3>
+              <p class="text-xs text-slate-500">Data langsung tersimpan ke Supabase Cloud & siap dikirim ke email Sekretaris.</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          ${renderServiceReportFormHTML(false, null)}
+        </div>
+      `);
+    }
+
+    function openEditReportModal(reportId) {
+      const report = state.reports.find(r => String(r.id) === String(reportId));
+      if (!report) {
+        showToast('Data laporan tidak ditemukan.', 'error');
+        return;
+      }
+
+      state.formState.reportPics = (report.pics || []).map(p => ({
+        nama: p.nama,
+        nij: p.nij || '-',
+        isManual: Boolean(p.isManual)
+      }));
+
+      state.formState.reportVolunteers = (report.volunteers || []).map(v => ({
+        nama: v.nama,
+        nij: v.nij || '-',
+        isManual: Boolean(v.isManual)
+      }));
+
+      if (report.scriptWriter && report.scriptWriter !== '-') {
+        const parsed = report.scriptWriter.split(',').map(item => {
+          const trimmed = item.trim();
+          const match = trimmed.match(/^(.+?)\s*\(([^)]+)\)$/);
+          if (match) return { nama: match[1].trim(), nij: match[2].trim(), isManual: false };
+          return { nama: trimmed, nij: '-', isManual: true };
+        }).filter(x => x.nama);
+        state.formState.reportScriptWriters = parsed;
+      } else {
+        state.formState.reportScriptWriters = [];
+      }
+
+      openModal(`
+        <div class="p-5 sm:p-6">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <i data-lucide="file-edit" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Edit Laporan Pelayanan</h3>
+                <p class="text-xs text-slate-500">Perubahan akan langsung diperbarui di database Supabase.</p>
+              </div>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          ${renderServiceReportFormHTML(false, report)}
+        </div>
+      `);
+    }
+
+    function renderServiceReportFormHTML(isPublic = false, existingReport = null) {
+      const isEdit = Boolean(existingReport);
+      const dateVal = isEdit ? String(existingReport.tanggal).split('T')[0] : getTodayISO();
+      const acaraVal = isEdit ? existingReport.namaAcara : '';
+      const judulVal = isEdit ? existingReport.judulDrama : '';
+
+      const categoryOptions = [...state.categories];
+      if (isEdit && existingReport.kategori && !categoryOptions.includes(existingReport.kategori)) {
+        categoryOptions.unshift(existingReport.kategori);
+      }
+
+      const standardLocs = CHURCH_LOCATIONS.filter(l => l.value !== 'LAINNYA').map(l => l.value);
+      const isCustomLoc = isEdit && existingReport.lokasi && !standardLocs.includes(existingReport.lokasi);
+      const selectedLocVal = isEdit ? (isCustomLoc ? 'LAINNYA' : existingReport.lokasi) : CHURCH_LOCATIONS[0].value;
+      const manualLocVal = isCustomLoc ? existingReport.lokasi : '';
+
+      const standardProjects = PROJECT_TYPES.filter(p => p.value !== 'LAINNYA').map(p => p.value);
+      const isCustomProject = isEdit && existingReport.project && !standardProjects.includes(existingReport.project);
+      const selectedProjectVal = isEdit ? (isCustomProject ? 'LAINNYA' : existingReport.project) : PROJECT_TYPES[0].value;
+      const manualProjectVal = isCustomProject ? existingReport.project : '';
+
+      return `
+        <form onsubmit="submitServiceReport(event, ${isPublic}, '${isEdit ? existingReport.id : ''}')" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Tanggal Pelayanan <span class="text-rose-500">*</span></label>
+              <input type="date" id="rep-tanggal" required value="${escapeHTML(dateVal)}"
+                onchange="updateDateDayPreview(this, 'rep-day-preview')"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Hari / Tanggal Otomatis</label>
+              <div id="rep-day-preview" class="px-3.5 py-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-indigo-900 font-semibold text-sm">
+                ${formatIndonesianDate(dateVal)}
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Acara <span class="text-rose-500">*</span></label>
+              <input type="text" id="rep-acara" required value="${escapeHTML(acaraVal)}" placeholder="Contoh: Ibadah Raya Umum 2 / KKR Pemuda"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Kategori Pelayanan <span class="text-rose-500">*</span></label>
+              <select id="rep-kategori" required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white">
+                ${categoryOptions.map(cat => `<option value="${escapeHTML(cat)}" ${isEdit && existingReport.kategori === cat ? 'selected' : ''}>${escapeHTML(cat)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Lokasi Gereja <span class="text-rose-500">*</span></label>
+              <select id="rep-lokasi" required onchange="handleLocationSelectChange(this, 'rep-lokasi-manual')"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white">
+                ${CHURCH_LOCATIONS.map(loc => `<option value="${escapeHTML(loc.value)}" ${selectedLocVal === loc.value ? 'selected' : ''}>${escapeHTML(loc.label)}</option>`).join('')}
+              </select>
+              <input type="text" id="rep-lokasi-manual" value="${escapeHTML(manualLocVal)}" ${isCustomLoc ? 'required' : ''} placeholder="Tulis nama lokasi gereja / tempat..."
+                class="${isCustomLoc ? '' : 'hidden'} mt-2 w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50/40 focus:ring-2 focus:ring-amber-500 outline-none text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Project <span class="text-rose-500">*</span></label>
+              <select id="rep-project" required onchange="handleProjectSelectChange(this, 'rep-project-manual')"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white">
+                ${PROJECT_TYPES.map(prj => `<option value="${escapeHTML(prj.value)}" ${selectedProjectVal === prj.value ? 'selected' : ''}>${escapeHTML(prj.label)}</option>`).join('')}
+              </select>
+              <input type="text" id="rep-project-manual" value="${escapeHTML(manualProjectVal)}" ${isCustomProject ? 'required' : ''} placeholder="Tulis jenis project lainnya..."
+                class="${isCustomProject ? '' : 'hidden'} mt-2 w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50/40 focus:ring-2 focus:ring-amber-500 outline-none text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Judul Drama <span class="text-rose-500">*</span></label>
+            <input type="text" id="rep-judul" required value="${escapeHTML(judulVal)}" placeholder="Contoh: Kasih yang Memulihkan"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white" />
+          </div>
+
+          <hr class="border-slate-100" />
+
+          ${renderMultiPersonPicker('reportPics', 'PIC Pelayanan (Bisa pilih lebih dari 1)', 'Ketik Nama atau NIJ PIC...', true)}
+          ${renderMultiPersonPicker('reportVolunteers', 'Volunteer Terlibat (Bisa pilih lebih dari 1)', 'Ketik Nama atau NIJ Volunteer...', true)}
+          ${renderMultiPersonPicker('reportScriptWriters', 'Script Writer', 'Cari Nama / NIJ Script Writer (Opsional)...', false)}
+
+          ${isEdit ? `
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-2">
+              <div class="text-xs font-bold text-amber-900">Opsi Notifikasi Perubahan</div>
+              <label class="inline-flex items-center gap-2 text-xs text-amber-900 cursor-pointer">
+                <input type="checkbox" id="rep-resend-email" class="rounded text-amber-600 focus:ring-amber-500" />
+                <span>Kirim ulang ringkasan revisi laporan ke email Sekretaris (${escapeHTML(state.settings.secretaryEmail)})</span>
+              </label>
+            </div>
+          ` : `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-start gap-3">
+              <i data-lucide="mail-check" class="w-5 h-5 text-indigo-600 shrink-0 mt-0.5"></i>
+              <div class="text-xs text-slate-600 leading-relaxed">
+                Setelah laporan dikirim, data langsung tersimpan ke sistem dan menyiapkan notifikasi email ke Sekretaris (<strong>${escapeHTML(state.settings.secretaryEmail)}</strong>).
+              </div>
+            </div>
+          `}
+
+          <div class="flex justify-end gap-2.5 pt-2">
+            ${!isPublic ? `
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">
+                Batal
+              </button>
+            ` : ''}
+            <button type="submit" id="btn-submit-report" class="w-full sm:w-auto px-6 py-3 rounded-xl ${isEdit ? 'bg-amber-600 hover:bg-amber-700' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-sm font-bold shadow-md flex items-center justify-center gap-2">
+              <i data-lucide="${isEdit ? 'save' : 'send'}" class="w-4 h-4"></i>
+              ${isEdit ? 'Simpan Perubahan Laporan' : 'Kirim Laporan Pelayanan'}
+            </button>
+          </div>
+        </form>
+      `;
+    }
+
+    function viewReportDetailModal(reportId) {
+      const r = state.reports.find(item => String(item.id) === String(reportId));
+      if (!r) return;
+      const emailData = buildSecretaryEmailData(r);
+
+      openModal(`
+        <div class="p-6">
+          <div class="flex items-start justify-between border-b border-slate-100 pb-4 mb-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
+                  ${escapeHTML(r.kategori)} • ${escapeHTML(r.project)}
+                </span>
+              </div>
+              <h3 class="text-xl font-extrabold text-slate-900">${escapeHTML(r.judulDrama)}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(r.hariTanggal)} • ${escapeHTML(r.lokasi)}</p>
+            </div>
+            <button onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm mb-4">
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+              <div class="text-xs text-slate-400">Nama Acara</div>
+              <div class="font-semibold text-slate-800">${escapeHTML(r.namaAcara)}</div>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+              <div class="text-xs text-slate-400">Script Writer</div>
+              <div class="font-semibold text-slate-800">${escapeHTML(r.scriptWriter || '-')}</div>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">PIC Pelayanan (${r.pics.length})</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${r.pics.map(p => `
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold">
+                  ${escapeHTML(p.nama)} (${escapeHTML(p.nij)})
+                </span>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="mb-5">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Volunteer Terlibat (${r.volunteers.length})</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${r.volunteers.map(v => `
+                <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-900 border border-indigo-200 text-xs font-semibold">
+                  ${escapeHTML(v.nama)} (${escapeHTML(v.nij)})
+                </span>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-5">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2 text-emerald-800 font-bold text-xs">
+                <i data-lucide="mail-check" class="w-4 h-4"></i>
+                Notifikasi Email Sekretaris (${escapeHTML(emailData.to)})
+              </div>
+              <span class="text-[11px] bg-emerald-200/80 text-emerald-900 px-2 py-0.5 rounded-full font-semibold">Siap Kirim</span>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-2">
+              <a href="${emailData.mailtoUrl}" target="_blank"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka di Email Client
+              </a>
+              <button type="button" onclick="copyReportEmailText('${r.id}')"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Isi Email
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-between items-center gap-3 pt-3 border-t border-slate-100">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openEditReportModal('${r.id}')"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Laporan
+              </button>
+              <button type="button" onclick="deleteReport('${r.id}')"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Laporan
+              </button>
+            </div>
+
+            <button onclick="closeModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900 ml-auto">
+              Tutup
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function copyReportEmailText(reportId) {
+      const r = state.reports.find(item => String(item.id) === String(reportId));
+      if (!r) return;
+      const emailData = buildSecretaryEmailData(r);
+      copyTextToClipboard(emailData.body, 'Isi email laporan berhasil disalin!');
+    }
+
+    function deleteReport(reportId) {
+      const r = state.reports.find(item => String(item.id) === String(reportId));
+      if (!r) return;
+
+      openModal(`
+        <div class="p-6 max-w-md mx-auto">
+          <h3 class="text-lg font-bold text-slate-900 mb-2">Hapus Laporan Pelayanan?</h3>
+          <p class="text-sm text-slate-600 mb-5">
+            Anda yakin ingin menghapus laporan <strong>"${escapeHTML(r.judulDrama)}"</strong> (${escapeHTML(r.hariTanggal)}) dari database?
+          </p>
+          <div class="flex justify-end gap-2.5">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Batal</button>
+            <button onclick="confirmDeleteReport('${r.id}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">Ya, Hapus</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function confirmDeleteReport(reportId) {
+      const { error } = await db.from('service_reports').delete().eq('id', reportId);
+      if (error) {
+        showToast('Gagal menghapus laporan: ' + error.message, 'error');
+        return;
+      }
+      state.reports = state.reports.filter(r => String(r.id) !== String(reportId));
+      saveLocalCache();
+      closeModal();
+      showToast('Laporan pelayanan berhasil dihapus dari Supabase.', 'info');
+      render();
+    }
+
+    function exportReportsToExcel() {
+      const rows = state.reports.map((r, i) => ({
+        No: i + 1,
+        'Hari / Tanggal': r.hariTanggal,
+        'Nama Acara': r.namaAcara,
+        Kategori: r.kategori,
+        'Lokasi Gereja': r.lokasi,
+        Project: r.project,
+        'Judul Drama': r.judulDrama,
+        'PIC Pelayanan': r.pics.map(p => `${p.nama} (${p.nij})`).join(', '),
+        'Jumlah Volunteer': r.volunteers.length,
+        'Daftar Volunteer': r.volunteers.map(v => `${v.nama} (${v.nij})`).join(', '),
+        'Script Writer': r.scriptWriter || '-'
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Laporan Pelayanan');
+      XLSX.writeFile(wb, `Laporan_Pelayanan_Drama_GMS_${getTodayISO()}.xlsx`);
+      showToast('Laporan Pelayanan berhasil diekspor ke Excel.', 'success');
+    }
+
+    function openManageCategoriesModal() {
+      openModal(`
+        <div class="p-6 max-w-md mx-auto">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Kelola Kategori Pelayanan</h3>
+              <p class="text-xs text-slate-500">Tambah atau hapus kategori pelayanan langsung di Supabase.</p>
+            </div>
+            <button onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <form onsubmit="addNewCategory(event)" class="flex gap-2 mb-4">
+            <input type="text" id="new-category-input" required placeholder="Nama kategori baru..."
+              class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">
+              + Tambah
+            </button>
+          </form>
+
+          <div class="space-y-1.5 max-h-64 overflow-y-auto mb-5">
+            ${state.categories.map((cat, idx) => `
+              <div class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-sm">
+                <span class="font-medium text-slate-800">${escapeHTML(cat)}</span>
+                <button type="button" onclick="deleteCategory(${idx})"
+                  class="text-rose-500 hover:text-rose-700 p-1 rounded-lg hover:bg-rose-50" title="Hapus kategori">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="flex justify-end">
+            <button onclick="closeModal(); render();" class="px-5 py-2 rounded-xl bg-slate-800 text-white text-sm font-semibold">Selesai</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function addNewCategory(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-category-input');
+      const val = (input?.value || '').trim();
+      if (!val) return;
+      if (state.categories.some(c => c.toLowerCase() === val.toLowerCase())) {
+        showToast('Kategori tersebut sudah ada.', 'warning');
+        return;
+      }
+
+      const { error } = await db.from('categories').insert([{ name: val }]);
+      if (error) {
+        showToast('Gagal menyimpan kategori: ' + error.message, 'error');
+        return;
+      }
+
+      state.categories.push(val);
+      saveLocalCache();
+      openManageCategoriesModal();
+      showToast(`Kategori "${val}" ditambahkan ke Supabase.`, 'success');
+    }
+
+    async function deleteCategory(idx) {
+      if (state.categories.length <= 1) {
+        showToast('Minimal harus tersisa 1 kategori pelayanan.', 'warning');
+        return;
+      }
+      const catName = state.categories[idx];
+      const { error } = await db.from('categories').delete().eq('name', catName);
+      if (error) {
+        showToast('Gagal menghapus kategori: ' + error.message, 'error');
+        return;
+      }
+      state.categories.splice(idx, 1);
+      saveLocalCache();
+      openManageCategoriesModal();
+    }
+
+    /**
+     * =========================================================================
+     * 9. TRAINING & ATTENDANCE MANAGEMENT (SUPABASE SYNC)
+     * =========================================================================
+     */
+    function openNewTrainingModal(editTrainingId = '') {
+      const existing = editTrainingId ? state.trainings.find(t => String(t.id) === String(editTrainingId)) : null;
+      const isEdit = Boolean(existing);
+
+      const dateVal = isEdit ? String(existing.tanggal).split('T')[0] : getTodayISO();
+      const judulVal = isEdit ? existing.judul : '';
+      const pembicaraVal = isEdit ? (existing.pembicara || '') : '';
+      const deskripsiVal = isEdit ? (existing.deskripsi || '') : '';
+
+      const standardLocs = CHURCH_LOCATIONS.filter(l => l.value !== 'LAINNYA').map(l => l.value);
+      const isCustomLoc = isEdit && existing.lokasi && !standardLocs.includes(existing.lokasi);
+      const selectedLocVal = isEdit ? (isCustomLoc ? 'LAINNYA' : existing.lokasi) : CHURCH_LOCATIONS[0].value;
+      const manualLocVal = isCustomLoc ? existing.lokasi : '';
+
+      openModal(`
+        <form onsubmit="submitTrainingForm(event, '${isEdit ? existing.id : ''}')" class="p-6">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">${isEdit ? 'Edit Jadwal Training' : 'Buat Jadwal Training Baru'}</h3>
+              <p class="text-xs text-slate-500">Tersimpan langsung di Supabase & menghasilkan link absensi online.</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Judul Training <span class="text-rose-500">*</span></label>
+              <input type="text" id="trn-judul" required value="${escapeHTML(judulVal)}" placeholder="Contoh: Acting & Character Building Workshop"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Tanggal Training <span class="text-rose-500">*</span></label>
+                <input type="date" id="trn-tanggal" required value="${escapeHTML(dateVal)}"
+                  onchange="updateDateDayPreview(this, 'trn-day-preview')"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Hari / Tanggal</label>
+                <div id="trn-day-preview" class="px-3.5 py-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-indigo-900 font-semibold text-sm">
+                  ${formatIndonesianDate(dateVal)}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Lokasi Gereja <span class="text-rose-500">*</span></label>
+              <select id="trn-lokasi" required onchange="handleLocationSelectChange(this, 'trn-lokasi-manual')"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                ${CHURCH_LOCATIONS.map(loc => `<option value="${escapeHTML(loc.value)}" ${selectedLocVal === loc.value ? 'selected' : ''}>${escapeHTML(loc.label)}</option>`).join('')}
+              </select>
+              <input type="text" id="trn-lokasi-manual" value="${escapeHTML(manualLocVal)}" ${isCustomLoc ? 'required' : ''} placeholder="Tulis lokasi gereja / tempat training..."
+                class="${isCustomLoc ? '' : 'hidden'} mt-2 w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50/40 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Pembicara <span class="text-xs font-normal text-slate-400">(Opsional)</span></label>
+              <input type="text" id="trn-pembicara" value="${escapeHTML(pembicaraVal)}" placeholder="Nama pembicara / pelatih..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Deskripsi <span class="text-xs font-normal text-slate-400">(Opsional)</span></label>
+              <textarea id="trn-deskripsi" rows="3" placeholder="Catatan materi, dresscode, atau jam mulai..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">${escapeHTML(deskripsiVal)}</textarea>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2.5 mt-6 pt-4 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Batal</button>
+            <button type="submit" id="btn-save-trn" class="px-5 py-2.5 rounded-xl ${isEdit ? 'bg-amber-600 hover:bg-amber-700' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-sm font-bold">
+              ${isEdit ? 'Simpan Perubahan' : 'Buat Training & Generate Link'}
+            </button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function submitTrainingForm(e, editId = '') {
+      e.preventDefault();
+      const judul = document.getElementById('trn-judul').value.trim();
+      const tanggal = document.getElementById('trn-tanggal').value;
+      const lokasiSel = document.getElementById('trn-lokasi').value;
+      const lokasiMan = document.getElementById('trn-lokasi-manual').value.trim();
+      const pembicara = document.getElementById('trn-pembicara').value.trim();
+      const deskripsi = document.getElementById('trn-deskripsi').value.trim();
+
+      const lokasi = lokasiSel === 'LAINNYA' ? lokasiMan : lokasiSel;
+      if (!judul || !tanggal || !lokasi) return;
+
+      const btn = document.getElementById('btn-save-trn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+
+      const payload = { judul, tanggal, lokasi, pembicara, deskripsi };
+
+      if (editId) {
+        const { error } = await db.from('trainings').update(payload).eq('id', editId);
+        if (error) {
+          showToast('Gagal update training: ' + error.message, 'error');
+          if (btn) { btn.disabled = false; btn.textContent = 'Simpan Perubahan'; }
+          return;
+        }
+        const idx = state.trainings.findIndex(t => String(t.id) === String(editId));
+        if (idx !== -1) {
+          state.trainings[idx] = {
+            ...state.trainings[idx],
+            ...payload,
+            hariTanggal: formatIndonesianDate(tanggal)
+          };
+        }
+        saveLocalCache();
+        closeModal();
+        showToast('Jadwal training diperbarui di Supabase.', 'success');
+        render();
+        return;
+      }
+
+      const { data, error } = await db
+        .from('trainings')
+        .insert([{ ...payload, attendees: [] }])
+        .select()
+        .single();
+
+      if (error) {
+        showToast('Gagal membuat training: ' + error.message, 'error');
+        if (btn) { btn.disabled = false; btn.textContent = 'Buat Training & Generate Link'; }
+        return;
+      }
+
+      state.trainings.unshift(mapTrainingFromDB(data));
+      saveLocalCache();
+      closeModal();
+      showToast('Jadwal Training dibuat di Supabase!', 'success');
+      render();
+    }
+
+    function viewTrainingAttendeesModal(trainingId) {
+      const trn = state.trainings.find(t => String(t.id) === String(trainingId));
+      if (!trn) return;
+
+      openModal(`
+        <div class="p-6">
+          <div class="flex items-start justify-between border-b border-slate-100 pb-4 mb-4">
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900">Daftar Hadir Training</h3>
+              <p class="text-xs text-slate-500">${escapeHTML(trn.judul)} • ${escapeHTML(trn.hariTanggal)}</p>
+            </div>
+            <button onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between bg-indigo-50 border border-indigo-100 rounded-xl p-3 mb-4 text-xs">
+            <span class="font-bold text-indigo-950">Total Peserta Hadir: ${trn.attendees.length} orang</span>
+            <button onclick="exportTrainingAttendanceExcel('${trn.id}')"
+              class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold hover:bg-indigo-700 flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Excel
+            </button>
+          </div>
+
+          ${trn.attendees.length === 0
+            ? `<p class="text-sm text-slate-400 text-center py-8">Belum ada peserta yang mengisi konfirmasi kehadiran.</p>`
+            : `<div class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+                ${trn.attendees.map((att, idx) => `
+                  <div class="px-4 py-2.5 flex items-center justify-between text-xs">
+                    <div>
+                      <div class="font-bold text-slate-800">${idx + 1}. ${escapeHTML(att.nama)}</div>
+                      <div class="text-slate-500 font-mono">NIJ: ${escapeHTML(att.nij)} • ${formatDateTimeID(att.checkedInAt)}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      ${att.isNewVolunteer ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">Baru / Manual</span>' : ''}
+                      <button onclick="removeTrainingAttendee('${trn.id}', '${att.id}')" class="text-rose-500 hover:text-rose-700 p-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>`
+          }
+
+          <div class="flex justify-end mt-5 pt-3 border-t border-slate-100">
+            <button onclick="closeModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white text-sm font-semibold">Tutup</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function removeTrainingAttendee(trainingId, attId) {
+      const trn = state.trainings.find(t => String(t.id) === String(trainingId));
+      if (!trn) return;
+      const updatedAttendees = trn.attendees.filter(a => String(a.id) !== String(attId));
+
+      const { error } = await db
+        .from('trainings')
+        .update({ attendees: updatedAttendees })
+        .eq('id', trainingId);
+
+      if (error) {
+        showToast('Gagal menghapus peserta: ' + error.message, 'error');
+        return;
+      }
+
+      trn.attendees = updatedAttendees;
+      saveLocalCache();
+      viewTrainingAttendeesModal(trainingId);
+      render();
+    }
+
+    function deleteTraining(trainingId) {
+      const trn = state.trainings.find(t => String(t.id) === String(trainingId));
+      if (!trn) return;
+      openModal(`
+        <div class="p-6 max-w-md mx-auto">
+          <h3 class="text-lg font-bold text-slate-900 mb-2">Hapus Jadwal Training?</h3>
+          <p class="text-sm text-slate-600 mb-5">Hapus training <strong>"${escapeHTML(trn.judul)}"</strong> beserta seluruh daftar hadirnya dari Supabase?</p>
+          <div class="flex justify-end gap-2.5">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Batal</button>
+            <button onclick="confirmDeleteTraining('${trn.id}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">Ya, Hapus</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function confirmDeleteTraining(trainingId) {
+      const { error } = await db.from('trainings').delete().eq('id', trainingId);
+      if (error) {
+        showToast('Gagal menghapus training: ' + error.message, 'error');
+        return;
+      }
+      state.trainings = state.trainings.filter(t => String(t.id) !== String(trainingId));
+      saveLocalCache();
+      closeModal();
+      showToast('Jadwal training dihapus dari Supabase.', 'info');
+      render();
+    }
+
+    function exportTrainingAttendanceExcel(trainingId) {
+      const trn = state.trainings.find(t => String(t.id) === String(trainingId));
+      if (!trn) return;
+      const rows = trn.attendees.map((a, i) => ({
+        No: i + 1,
+        'Judul Training': trn.judul,
+        'Hari / Tanggal': trn.hariTanggal,
+        Lokasi: trn.lokasi,
+        'Nama Volunteer': a.nama,
+        NIJ: a.nij,
+        'Status Data': a.isNewVolunteer ? 'Input Manual' : 'Master Data',
+        'Waktu Konfirmasi': formatDateTimeID(a.checkedInAt)
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Daftar Hadir');
+      XLSX.writeFile(wb, `Absensi_Training_${trn.tanggal}.xlsx`);
+      showToast('Daftar hadir training diunduh ke Excel.', 'success');
+    }
+
+    /**
+     * =========================================================================
+     * 10. PUBLIC PAGES (LAPORAN PUBLIK & ABSENSI TRAINING — TANPA AKSES ADMIN)
+     * =========================================================================
+     */
+    function renderPublicReportPage() {
+      return `
+        <div class="min-h-screen bg-slate-50 py-6 px-4 sm:px-6">
+          <div class="max-w-2xl mx-auto">
+            <div class="flex items-center justify-end mb-4">
+              <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">Form Publik Tanpa Login</span>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="bg-slate-900 text-white p-6">
+                <div class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">Drama Ministry GMS</div>
+                <h1 class="text-xl sm:text-2xl font-extrabold">Form Laporan Pelayanan</h1>
+                <p class="text-xs text-slate-300 mt-1">Isi detail pelayanan di bawah ini. Laporan otomatis masuk ke database & diteruskan ke email Sekretaris.</p>
+              </div>
+              <div id="public-report-body" class="p-5 sm:p-6">
+                ${renderServiceReportFormHTML(true, null)}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function showPublicReportSuccessScreen(report) {
+      const container = document.getElementById('public-report-body');
+      if (!container) return;
+      const emailData = buildSecretaryEmailData(report);
+
+      container.innerHTML = `
+        <div class="text-center py-4 space-y-4 fade-in">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+            <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+          </div>
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Laporan Pelayanan Terkirim!</h2>
+            <p class="text-xs text-slate-500 mt-1">Terima kasih! Data pelayanan <strong>"${escapeHTML(report.judulDrama)}"</strong> sudah tersimpan di server.</p>
+          </div>
+
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-left text-xs space-y-2">
+            <div class="font-bold text-emerald-900">Notifikasi Email Sekretaris (${escapeHTML(emailData.to)})</div>
+            <p class="text-emerald-800">Klik tombol di bawah untuk langsung mengirim salinan laporan via aplikasi email Anda:</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <a href="${emailData.mailtoUrl}" target="_blank"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">
+                <i data-lucide="mail" class="w-4 h-4"></i> Kirim Email ke Sekretaris
+              </a>
+              <button type="button" onclick="copyReportEmailText('${report.id}')"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold hover:bg-emerald-100">
+                <i data-lucide="copy" class="w-4 h-4"></i> Salin Teks Laporan
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-3 flex justify-center">
+            <button onclick="resetReportFormPeople(); render();" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">
+              Isi Laporan Lainnya
+            </button>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function renderPublicTrainingPage(trainingId) {
+      const trn = state.trainings.find(t => String(t.id) === String(trainingId));
+      if (!trn) {
+        return `
+          <div class="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 max-w-md w-full text-center space-y-3">
+              <h2 class="text-lg font-extrabold text-slate-900">
+                ${state.isSyncing ? 'Memuat Jadwal Training...' : 'Jadwal Training Tidak Ditemukan'}
+              </h2>
+              <p class="text-xs text-slate-500">
+                ${state.isSyncing ? 'Sedang menyinkronkan data dari server...' : 'Link training mungkin sudah tidak aktif atau salah alamat. Silakan hubungi koordinator/admin.'}
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="min-h-screen bg-slate-50 py-6 px-4 sm:px-6">
+          <div class="max-w-xl mx-auto">
+            <div class="flex items-center justify-end mb-4">
+              <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Konfirmasi Kehadiran Training</span>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="bg-slate-900 text-white p-6">
+                <div class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">Drama Ministry GMS • Absensi Training</div>
+                <h1 class="text-xl sm:text-2xl font-extrabold">${escapeHTML(trn.judul)}</h1>
+                <div class="mt-3 space-y-1 text-xs text-slate-300">
+                  <div><strong>Hari / Tanggal:</strong> ${escapeHTML(trn.hariTanggal)}</div>
+                  <div><strong>Lokasi Gereja:</strong> ${escapeHTML(trn.lokasi)}</div>
+                  ${trn.pembicara ? `<div><strong>Pembicara:</strong> ${escapeHTML(trn.pembicara)}</div>` : ''}
+                  ${trn.deskripsi ? `<div class="pt-1 text-slate-400">${escapeHTML(trn.deskripsi)}</div>` : ''}
+                </div>
+              </div>
+
+              <div id="public-training-body" class="p-6">
+                <form onsubmit="submitPublicTrainingAttendance(event, '${trn.id}')" class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <label class="text-sm font-bold text-slate-800">Pilih Data Volunteer Anda</label>
+                    <button type="button" onclick="toggleTrainingManualMode()" id="trn-manual-toggle-btn"
+                      class="text-xs font-bold text-indigo-600 hover:underline">
+                      Nama Belum Terdaftar? Isi Manual
+                    </button>
+                  </div>
+
+                  <div id="trn-master-search-box" class="space-y-2">
+                    <input type="text" id="trn-vol-search"
+                      oninput="searchVolunteerForTraining(this.value)"
+                      placeholder="Ketik Nama Lengkap atau NIJ Anda..."
+                      autocomplete="off"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+                    <input type="hidden" id="trn-selected-nama" />
+                    <input type="hidden" id="trn-selected-nij" />
+                    <div id="trn-vol-results" class="hidden border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-48 overflow-y-auto bg-white shadow-sm"></div>
+                    <div id="trn-selected-badge" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs flex items-center justify-between">
+                      <div>
+                        <span class="font-bold text-indigo-950" id="trn-badge-nama"></span>
+                        <span class="ml-2 font-mono text-indigo-700" id="trn-badge-nij"></span>
+                      </div>
+                      <button type="button" onclick="clearTrainingSelectedVol()" class="text-rose-600 font-bold">Ganti</button>
+                    </div>
+                  </div>
+
+                  <div id="trn-manual-input-box" class="hidden p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3">
+                    <div class="text-xs font-bold text-amber-900">Pendaftaran Manual Volunteer Baru / Belum Terdaftar</div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+                      <input type="text" id="trn-manual-nama" placeholder="Masukkan Nama Lengkap Anda"
+                        class="w-full px-3.5 py-2 rounded-xl border border-amber-300 text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">NIJ (Nomor Induk Jemaat) <span class="text-rose-500">*</span></label>
+                      <input type="text" id="trn-manual-nij" placeholder="Masukkan NIJ Anda (isi '-' jika belum ada)"
+                        class="w-full px-3.5 py-2 rounded-xl border border-amber-300 text-sm font-mono bg-white outline-none focus:ring-2 focus:ring-amber-500" />
+                    </div>
+                    <label class="inline-flex items-center gap-2 text-xs text-amber-900 cursor-pointer">
+                      <input type="checkbox" id="trn-save-to-master" checked class="rounded text-amber-600" />
+                      <span>Simpan juga data ini ke Master Data Volunteer</span>
+                    </label>
+                  </div>
+
+                  <button type="submit" id="btn-submit-att" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md flex items-center justify-center gap-2">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i> Konfirmasi Kehadiran Sekarang
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    let isTrainingManualMode = false;
+
+    function toggleTrainingManualMode() {
+      isTrainingManualMode = !isTrainingManualMode;
+      const masterBox = document.getElementById('trn-master-search-box');
+      const manualBox = document.getElementById('trn-manual-input-box');
+      const btn = document.getElementById('trn-manual-toggle-btn');
+
+      if (isTrainingManualMode) {
+        masterBox?.classList.add('hidden');
+        manualBox?.classList.remove('hidden');
+        if (btn) btn.textContent = 'Cari Nama di Master Data';
+      } else {
+        masterBox?.classList.remove('hidden');
+        manualBox?.classList.add('hidden');
+        if (btn) btn.textContent = 'Nama Belum Terdaftar? Isi Manual';
+      }
+    }
+
+    function searchVolunteerForTraining(query) {
+      const resultsEl = document.getElementById('trn-vol-results');
+      if (!resultsEl) return;
+      const q = (query || '').trim().toLowerCase();
+      if (!q) {
+        resultsEl.classList.add('hidden');
+        return;
+      }
+
+      const matches = state.volunteers
+        .filter(v => v.nama.toLowerCase().includes(q) || v.nij.toLowerCase().includes(q))
+        .slice(0, 10);
+
+      if (matches.length === 0) {
+        resultsEl.innerHTML = `<div class="p-3 text-xs text-slate-500">Nama tidak ditemukan. Klik <strong>"Nama Belum Terdaftar? Isi Manual"</strong> di atas.</div>`;
+      } else {
+        resultsEl.innerHTML = matches.map(v => `
+          <button type="button" onclick="selectTrainingVolunteer('${escapeHTML(v.nama).replace(/'/g, "\\'")}', '${escapeHTML(v.nij).replace(/'/g, "\\'")}')"
+            class="w-full text-left px-3.5 py-2.5 text-xs hover:bg-indigo-50 flex items-center justify-between">
+            <span class="font-bold text-slate-800">${escapeHTML(v.nama)}</span>
+            <span class="font-mono text-slate-500">NIJ: ${escapeHTML(v.nij)}</span>
+          </button>
+        `).join('');
+      }
+      resultsEl.classList.remove('hidden');
+    }
+
+    function selectTrainingVolunteer(nama, nij) {
+      document.getElementById('trn-selected-nama').value = nama;
+      document.getElementById('trn-selected-nij').value = nij;
+      document.getElementById('trn-vol-search').classList.add('hidden');
+      document.getElementById('trn-vol-results').classList.add('hidden');
+
+      const badge = document.getElementById('trn-selected-badge');
+      document.getElementById('trn-badge-nama').textContent = nama;
+      document.getElementById('trn-badge-nij').textContent = `NIJ: ${nij}`;
+      badge.classList.remove('hidden');
+    }
+
+    function clearTrainingSelectedVol() {
+      document.getElementById('trn-selected-nama').value = '';
+      document.getElementById('trn-selected-nij').value = '';
+      const searchInput = document.getElementById('trn-vol-search');
+      searchInput.value = '';
+      searchInput.classList.remove('hidden');
+      document.getElementById('trn-selected-badge').classList.add('hidden');
+    }
+
+    async function submitPublicTrainingAttendance(e, trainingId) {
+      e.preventDefault();
+      const trn = state.trainings.find(t => String(t.id) === String(trainingId));
+      if (!trn) return;
+
+      let nama = '';
+      let nij = '';
+      let isNewVolunteer = false;
+
+      if (isTrainingManualMode) {
+        nama = (document.getElementById('trn-manual-nama')?.value || '').trim();
+        nij = (document.getElementById('trn-manual-nij')?.value || '').trim();
+        isNewVolunteer = true;
+
+        if (!nama || !nij) {
+          showToast('Mohon isi Nama Lengkap dan NIJ Anda.', 'warning');
+          return;
+        }
+      } else {
+        nama = (document.getElementById('trn-selected-nama')?.value || '').trim();
+        nij = (document.getElementById('trn-selected-nij')?.value || '').trim();
+        if (!nama) {
+          showToast('Silakan cari dan pilih nama Anda dari daftar, atau gunakan opsi Isi Manual.', 'warning');
+          return;
+        }
+      }
+
+      const duplicateAtt = trn.attendees.some(a => a.nama.toLowerCase() === nama.toLowerCase() && a.nij === nij);
+      if (duplicateAtt) {
+        showToast(`${nama} sudah tercatat hadir pada training ini.`, 'info');
+        return;
+      }
+
+      const btn = document.getElementById('btn-submit-att');
+      if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan Kehadiran...'; }
+
+      if (isTrainingManualMode && document.getElementById('trn-save-to-master')?.checked) {
+        const already = state.volunteers.some(v => v.nama.toLowerCase() === nama.toLowerCase());
+        if (!already) {
+          const { data: newVol } = await db.from('volunteers').insert([{ nama, nij }]).select().single();
+          if (newVol) {
+            state.volunteers.unshift({ id: String(newVol.id), nama: newVol.nama, nij: String(newVol.nij) });
+          }
+        }
+      }
+
+      const { data: latestTrn } = await db.from('trainings').select('attendees').eq('id', trainingId).single();
+      const currentAttendees = Array.isArray(latestTrn?.attendees) ? latestTrn.attendees : trn.attendees;
+
+      const updatedAttendees = [
+        ...currentAttendees,
+        {
+          id: 'att_' + Date.now(),
+          nama,
+          nij,
+          isNewVolunteer,
+          checkedInAt: new Date().toISOString()
+        }
+      ];
+
+      const { error } = await db
+        .from('trainings')
+        .update({ attendees: updatedAttendees })
+        .eq('id', trainingId);
+
+      if (error) {
+        showToast('Gagal menyimpan absensi: ' + error.message, 'error');
+        if (btn) { btn.disabled = false; btn.textContent = 'Konfirmasi Kehadiran Sekarang'; }
+        return;
+      }
+
+      trn.attendees = updatedAttendees;
+      saveLocalCache();
+      isTrainingManualMode = false;
+
+      const body = document.getElementById('public-training-body');
+      if (body) {
+        body.innerHTML = `
+          <div class="text-center py-6 space-y-4 fade-in">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+              <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+            </div>
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Kehadiran Terkonfirmasi!</h2>
+              <p class="text-xs text-slate-600 mt-1">
+                Terima kasih <strong>${escapeHTML(nama)}</strong> (NIJ: ${escapeHTML(nij)}), kehadiran Anda pada <strong>${escapeHTML(trn.judul)}</strong> telah tersimpan di server.
+              </p>
+            </div>
+            <div class="pt-2 flex justify-center">
+              <button onclick="render()" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">Absen Peserta Lain</button>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 11. TAB VIEWS (DASHBOARD, MASTER DATA, LAPORAN, TRAINING, RECAP, SETTINGS)
+     * =========================================================================
+     */
+    function renderCloudStatusBanner() {
+      if (state.cloudStatus === 'connected') {
+        return `
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Supabase Cloud Aktif
+          </div>
+        `;
+      }
+      if (state.cloudStatus === 'connecting') {
+        return `
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            Menghubungkan ke Supabase...
+          </div>
+        `;
+      }
+      return `
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/30 text-rose-200 text-xs font-bold">
+          <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+          Mode Lokal (${escapeHTML(state.cloudError)})
+        </div>
+      `;
+    }
+
+    function renderDashboardView() {
+      const totalVols = state.volunteers.length;
+      const totalReports = state.reports.length;
+      const totalTrainings = state.trainings.length;
+      const recentReports = state.reports.slice(0, 4);
+
+      const recapAll = computeVolunteerRecapList();
+      const activeVolCount = recapAll.filter(r => r.totalActivities > 0).length;
+
+      return `
+        <div class="space-y-6 fade-in">
+          <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
+            <div class="relative z-10 max-w-2xl">
+              <div class="flex flex-wrap items-center gap-2 mb-3">
+                <span class="inline-block px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">
+                  GMS • Drama Ministry
+                </span>
+                ${renderCloudStatusBanner()}
+              </div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                Sistem Manajemen Volunteer & Pelayanan
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                Kelola database volunteer, buat & edit laporan pelayanan dengan link publik tanpa login, pantau kehadiran training, serta lihat recap keaktifan tiap volunteer.
+              </p>
+              <div class="flex flex-wrap gap-2.5 mt-5">
+                <button onclick="openNewReportModal()"
+                  class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i> Buat Laporan Pelayanan
+                </button>
+                <button onclick="setTab('recap')"
+                  class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm">
+                  <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Lihat Recap Keaktifan
+                </button>
+                <button onclick="syncFromSupabase()"
+                  class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5" title="Refresh data dari Supabase">
+                  <i data-lucide="refresh-cw" class="w-4 h-4 ${state.isSyncing ? 'animate-spin' : ''}"></i> Sync
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div onclick="setTab('master')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 hover:border-indigo-300 transition shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Volunteer</span>
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="users" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">${totalVols}</div>
+              <div class="text-xs text-slate-500 mt-1">Terdaftar di Master Data</div>
+            </div>
+
+            <div onclick="setTab('recap')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 hover:border-indigo-300 transition shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Volunteer Aktif</span>
+                <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                  <i data-lucide="activity" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">${activeVolCount}<span class="text-base font-semibold text-slate-400">/${totalVols}</span></div>
+              <div class="text-xs text-slate-500 mt-1">Pelayanan / Training</div>
+            </div>
+
+            <div onclick="setTab('laporan')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 hover:border-indigo-300 transition shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Laporan Pelayanan</span>
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <i data-lucide="file-text" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">${totalReports}</div>
+              <div class="text-xs text-slate-500 mt-1">Total pelayanan tercatat</div>
+            </div>
+
+            <div onclick="setTab('training')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 hover:border-indigo-300 transition shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Sesi Training</span>
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">${totalTrainings}</div>
+              <div class="text-xs text-slate-500 mt-1">Jadwal & absensi aktif</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900">Laporan Pelayanan Terbaru</h3>
+                <button onclick="setTab('laporan')" class="text-xs font-semibold text-indigo-600 hover:underline">Lihat Semua</button>
+              </div>
+              ${recentReports.length === 0
+                ? `<p class="text-sm text-slate-400 py-6 text-center">Belum ada laporan pelayanan.</p>`
+                : `<div class="space-y-3">
+                    ${recentReports.map(r => `
+                      <div onclick="viewReportDetailModal('${r.id}')" class="cursor-pointer p-3.5 rounded-xl border border-slate-100 hover:border-indigo-200 hover:bg-indigo-50/30 transition">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-bold text-indigo-600">${escapeHTML(r.kategori)}</span>
+                          <span class="text-[11px] text-slate-400">${escapeHTML(r.lokasi)}</span>
+                        </div>
+                        <div class="font-bold text-sm text-slate-900 mt-0.5">${escapeHTML(r.judulDrama)}</div>
+                        <div class="text-xs text-slate-500 mt-1 flex items-center justify-between">
+                          <span>${escapeHTML(r.hariTanggal)}</span>
+                          <div class="flex items-center gap-2">
+                            <span class="font-semibold text-slate-700">${r.volunteers.length} Volunteer</span>
+                            <button type="button" onclick="event.stopPropagation(); openEditReportModal('${r.id}')"
+                              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px]">
+                              <i data-lucide="pencil" class="w-3 h-3"></i> Edit
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>`
+              }
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900">Jadwal Training</h3>
+                <button onclick="setTab('training')" class="text-xs font-semibold text-indigo-600 hover:underline">Kelola Training</button>
+              </div>
+              ${state.trainings.length === 0
+                ? `<p class="text-sm text-slate-400 py-6 text-center">Belum ada jadwal training.</p>`
+                : `<div class="space-y-3">
+                    ${state.trainings.slice(0, 4).map(t => `
+                      <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50/60">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-bold text-emerald-700">${escapeHTML(t.hariTanggal)}</span>
+                          <span class="text-[11px] font-semibold text-slate-500">${t.attendees.length} Hadir</span>
+                        </div>
+                        <div class="font-bold text-sm text-slate-900 mt-0.5">${escapeHTML(t.judul)}</div>
+                        <div class="text-xs text-slate-500 mt-1 flex items-center justify-between">
+                          <span>${escapeHTML(t.lokasi)}</span>
+                          <button onclick="copyTextToClipboard('${escapeHTML(getPublicTrainingUrl(t.id))}', 'Link absensi disalin!')"
+                            class="text-indigo-600 font-bold hover:underline flex items-center gap-1">
+                            <i data-lucide="link" class="w-3 h-3"></i> Salin Link
+                          </button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleRecapColumnSort(colKey) {
+      const mapping = {
+        name: { asc: 'name_asc', desc: 'name_desc' },
+        service: { desc: 'service_desc', asc: 'service_asc' },
+        training: { desc: 'training_desc', asc: 'training_asc' },
+        lastActive: { desc: 'last_active_desc', asc: 'last_active_asc' }
+      };
+
+      const pair = mapping[colKey];
+      if (!pair) return;
+
+      if (colKey === 'name') {
+        state.recapSortBy = state.recapSortBy === pair.asc ? pair.desc : pair.asc;
+      } else {
+        state.recapSortBy = state.recapSortBy === pair.desc ? pair.asc : pair.desc;
+      }
+      render();
+    }
+
+    function renderRecapSortBadge(colKey) {
+      const s = state.recapSortBy || 'total_desc';
+      const activeMap = {
+        name: s === 'name_asc' ? 'asc' : s === 'name_desc' ? 'desc' : null,
+        service: s === 'service_desc' ? 'desc' : s === 'service_asc' ? 'asc' : null,
+        training: s === 'training_desc' ? 'desc' : s === 'training_asc' ? 'asc' : null,
+        lastActive: s === 'last_active_desc' ? 'desc' : s === 'last_active_asc' ? 'asc' : null
+      };
+
+      const dir = activeMap[colKey];
+      if (!dir) {
+        return `<i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-500 transition"></i>`;
+      }
+      return dir === 'asc'
+        ? `<i data-lucide="arrow-up" class="w-3.5 h-3.5 text-indigo-600"></i>`
+        : `<i data-lucide="arrow-down" class="w-3.5 h-3.5 text-indigo-600"></i>`;
+    }
+
+    function renderRecapTableRowsHTML() {
+      const allRecap = computeVolunteerRecapList(state.recapDateFrom, state.recapDateTo);
+
+      const q = (state.recapSearch || '').trim().toLowerCase();
+      let filtered = allRecap.filter(item => {
+        const matchSearch = !q ||
+          item.vol.nama.toLowerCase().includes(q) ||
+          item.vol.nij.toLowerCase().includes(q) ||
+          item.services.some(s => s.namaAcara.toLowerCase().includes(q) || s.judulDrama.toLowerCase().includes(q)) ||
+          item.trainingsAttended.some(t => t.judul.toLowerCase().includes(q));
+
+        let matchStatus = true;
+        if (state.recapFilterStatus === 'ACTIVE') matchStatus = item.totalActivities > 0;
+        else if (state.recapFilterStatus === 'SERVICE_ONLY') matchStatus = item.serviceCount > 0;
+        else if (state.recapFilterStatus === 'TRAINING_ONLY') matchStatus = item.trainingCount > 0;
+        else if (state.recapFilterStatus === 'INACTIVE') matchStatus = item.totalActivities === 0;
+
+        return matchSearch && matchStatus;
+      });
+
+      filtered.sort((a, b) => {
+        const s = state.recapSortBy;
+        if (s === 'name_asc') return a.vol.nama.localeCompare(b.vol.nama);
+        if (s === 'name_desc') return b.vol.nama.localeCompare(a.vol.nama);
+        if (s === 'service_desc') return b.serviceCount - a.serviceCount || a.vol.nama.localeCompare(b.vol.nama);
+        if (s === 'service_asc') return a.serviceCount - b.serviceCount || a.vol.nama.localeCompare(b.vol.nama);
+        if (s === 'training_desc') return b.trainingCount - a.trainingCount || a.vol.nama.localeCompare(b.vol.nama);
+        if (s === 'training_asc') return a.trainingCount - b.trainingCount || a.vol.nama.localeCompare(b.vol.nama);
+        if (s === 'last_active_desc') {
+          if (!a.lastActiveISO && !b.lastActiveISO) return a.vol.nama.localeCompare(b.vol.nama);
+          if (!a.lastActiveISO) return 1;
+          if (!b.lastActiveISO) return -1;
+          return b.lastActiveISO.localeCompare(a.lastActiveISO) || a.vol.nama.localeCompare(b.vol.nama);
+        }
+        if (s === 'last_active_asc') {
+          if (!a.lastActiveISO && !b.lastActiveISO) return a.vol.nama.localeCompare(b.vol.nama);
+          if (!a.lastActiveISO) return 1;
+          if (!b.lastActiveISO) return -1;
+          return a.lastActiveISO.localeCompare(b.lastActiveISO) || a.vol.nama.localeCompare(b.vol.nama);
+        }
+        return b.totalActivities - a.totalActivities || b.serviceCount - a.serviceCount || a.vol.nama.localeCompare(b.vol.nama);
+      });
+
+      if (filtered.length === 0) {
+        return `<tr><td colspan="6" class="py-10 text-center text-slate-400">Tidak ada data volunteer yang sesuai dengan filter.</td></tr>`;
+      }
+
+      return filtered.map((item, idx) => {
+        const shortLastDate = item.totalActivities > 0
+          ? (item.lastActiveDate.split(',')[1]?.trim() || item.lastActiveDate)
+          : 'Belum ada';
+
+        return `
+          <tr onclick="viewVolunteerRecapDetailModal('${item.vol.id}')" class="cursor-pointer hover:bg-indigo-50/40 transition align-middle">
+            <td class="py-3.5 px-4 text-slate-400 text-xs font-mono">${idx + 1}</td>
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900">${escapeHTML(item.vol.nama)}</div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono text-[11px] font-semibold">NIJ: ${escapeHTML(item.vol.nij)}</span>
+                ${item.picCount > 0 ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">PIC ${item.picCount}x</span>` : ''}
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-extrabold ${item.serviceCount > 0 ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-400'}">
+                ${item.serviceCount}x
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-extrabold ${item.trainingCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-400'}">
+                ${item.trainingCount}/${item.totalTrainingEventsInRange}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-xs">
+              ${item.totalActivities > 0
+                ? `<span class="font-semibold text-slate-700">${escapeHTML(shortLastDate)}</span>`
+                : `<span class="text-slate-400 italic">Belum ada</span>`
+              }
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <button type="button" onclick="event.stopPropagation(); viewVolunteerRecapDetailModal('${item.vol.id}')"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-600 text-slate-700 hover:text-white text-xs font-bold transition">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i> Rincian
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleRecapSearchInput(val) {
+      state.recapSearch = val;
+      const tbody = document.getElementById('recap-table-body');
+      if (tbody) {
+        tbody.innerHTML = renderRecapTableRowsHTML();
+        lucide.createIcons();
+      }
+    }
+
+    function renderRecapKeaktifanView() {
+      const allRecap = computeVolunteerRecapList(state.recapDateFrom, state.recapDateTo);
+
+      const totalVols = allRecap.length;
+      const activeVols = allRecap.filter(r => r.totalActivities > 0).length;
+      const inactiveVols = totalVols - activeVols;
+      const totalServiceAppearances = allRecap.reduce((sum, r) => sum + r.serviceCount, 0);
+      const totalTrainingAttendances = allRecap.reduce((sum, r) => sum + r.trainingCount, 0);
+      const s = state.recapSortBy;
+
+      return `
+        <div class="space-y-5 fade-in">
+          <!-- Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900">Recap Keaktifan Volunteer</h1>
+              <p class="text-sm text-slate-500">Rekap otomatis keaktifan pelayanan & kehadiran training setiap volunteer.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="syncFromSupabase()"
+                class="px-3 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-4 h-4 ${state.isSyncing ? 'animate-spin' : ''}"></i> Refresh
+              </button>
+              <button onclick="exportRecapToExcel()"
+                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Excel Recap
+              </button>
+            </div>
+          </div>
+
+          <!-- Ringkasan Statistik -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Volunteer Aktif</div>
+              <div class="text-2xl font-extrabold text-indigo-600 mt-1">${activeVols} <span class="text-xs font-semibold text-slate-400">/ ${totalVols} org</span></div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${totalVols > 0 ? Math.round((activeVols / totalVols) * 100) : 0}% partisipasi</div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Belum Terlibat</div>
+              <div class="text-2xl font-extrabold text-rose-600 mt-1">${inactiveVols} <span class="text-xs font-semibold text-slate-400">org</span></div>
+              <div class="text-[11px] text-slate-500 mt-0.5">0 pelayanan & 0 training</div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Penugasan Pelayanan</div>
+              <div class="text-2xl font-extrabold text-amber-600 mt-1">${totalServiceAppearances} <span class="text-xs font-semibold text-slate-400">kali</span></div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Dari ${state.reports.length} laporan masuk</div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Kehadiran Training</div>
+              <div class="text-2xl font-extrabold text-emerald-600 mt-1">${totalTrainingAttendances} <span class="text-xs font-semibold text-slate-400">hadir</span></div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Dari ${state.trainings.length} sesi training</div>
+            </div>
+          </div>
+
+          <!-- Filter & Pencarian -->
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="relative md:col-span-5">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+                <input type="text" value="${escapeHTML(state.recapSearch || '')}"
+                  oninput="handleRecapSearchInput(this.value)"
+                  placeholder="Cari nama volunteer, NIJ, acara, atau judul..."
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
+              </div>
+
+              <div class="md:col-span-4">
+                <select onchange="state.recapFilterStatus = this.value; render()"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="ALL" ${state.recapFilterStatus === 'ALL' ? 'selected' : ''}>Semua Volunteer (${totalVols})</option>
+                  <option value="ACTIVE" ${state.recapFilterStatus === 'ACTIVE' ? 'selected' : ''}>Aktif (Pelayanan / Training)</option>
+                  <option value="SERVICE_ONLY" ${state.recapFilterStatus === 'SERVICE_ONLY' ? 'selected' : ''}>Pernah Pelayanan</option>
+                  <option value="TRAINING_ONLY" ${state.recapFilterStatus === 'TRAINING_ONLY' ? 'selected' : ''}>Pernah Ikut Training</option>
+                  <option value="INACTIVE" ${state.recapFilterStatus === 'INACTIVE' ? 'selected' : ''}>Belum Pernah Aktif (${inactiveVols})</option>
+                </select>
+              </div>
+
+              <div class="md:col-span-3">
+                <select onchange="state.recapSortBy = this.value; render()"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="total_desc" ${s === 'total_desc' ? 'selected' : ''}>Urutkan: Paling Aktif</option>
+                  <option value="service_desc" ${s === 'service_desc' ? 'selected' : ''}>Urutkan: Pelayanan Terbanyak</option>
+                  <option value="service_asc" ${s === 'service_asc' ? 'selected' : ''}>Urutkan: Pelayanan Tersedikit</option>
+                  <option value="training_desc" ${s === 'training_desc' ? 'selected' : ''}>Urutkan: Training Terbanyak</option>
+                  <option value="training_asc" ${s === 'training_asc' ? 'selected' : ''}>Urutkan: Training Tersedikit</option>
+                  <option value="name_asc" ${s === 'name_asc' ? 'selected' : ''}>Urutkan: Nama A - Z</option>
+                  <option value="name_desc" ${s === 'name_desc' ? 'selected' : ''}>Urutkan: Nama Z - A</option>
+                  <option value="last_active_desc" ${s === 'last_active_desc' ? 'selected' : ''}>Urutkan: Aktivitas Terbaru</option>
+                  <option value="last_active_asc" ${s === 'last_active_asc' ? 'selected' : ''}>Urutkan: Aktivitas Terlama</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Filter Periode Tanggal -->
+            <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
+              <span class="font-bold text-slate-500">Filter Periode:</span>
+              <input type="date" value="${escapeHTML(state.recapDateFrom)}"
+                onchange="state.recapDateFrom = this.value; render()"
+                class="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 outline-none focus:ring-2 focus:ring-indigo-500" />
+              <span class="text-slate-400">s/d</span>
+              <input type="date" value="${escapeHTML(state.recapDateTo)}"
+                onchange="state.recapDateTo = this.value; render()"
+                class="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 outline-none focus:ring-2 focus:ring-indigo-500" />
+              ${(state.recapDateFrom || state.recapDateTo) ? `
+                <button type="button" onclick="state.recapDateFrom = ''; state.recapDateTo = ''; render();"
+                  class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 font-bold hover:bg-rose-100">
+                  Reset Tanggal
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Tabel Recap Keaktifan dengan Sortable Header -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 select-none">
+                    <th class="py-3.5 px-4 w-12">No</th>
+                    <th onclick="toggleRecapColumnSort('name')"
+                      class="py-3.5 px-4 min-w-[210px] cursor-pointer hover:bg-slate-100/80 transition group">
+                      <div class="inline-flex items-center gap-1.5 ${s.startsWith('name_') ? 'text-indigo-600' : ''}">
+                        <span>Volunteer</span>
+                        ${renderRecapSortBadge('name')}
+                      </div>
+                    </th>
+                    <th onclick="toggleRecapColumnSort('service')"
+                      class="py-3.5 px-4 text-center w-32 cursor-pointer hover:bg-slate-100/80 transition group">
+                      <div class="inline-flex items-center justify-center gap-1.5 ${s.startsWith('service_') ? 'text-indigo-600' : ''}">
+                        <span>Pelayanan</span>
+                        ${renderRecapSortBadge('service')}
+                      </div>
+                    </th>
+                    <th onclick="toggleRecapColumnSort('training')"
+                      class="py-3.5 px-4 text-center w-32 cursor-pointer hover:bg-slate-100/80 transition group">
+                      <div class="inline-flex items-center justify-center gap-1.5 ${s.startsWith('training_') ? 'text-indigo-600' : ''}">
+                        <span>Training</span>
+                        ${renderRecapSortBadge('training')}
+                      </div>
+                    </th>
+                    <th onclick="toggleRecapColumnSort('lastActive')"
+                      class="py-3.5 px-4 min-w-[175px] cursor-pointer hover:bg-slate-100/80 transition group">
+                      <div class="inline-flex items-center gap-1.5 ${s.startsWith('last_active_') ? 'text-indigo-600' : ''}">
+                        <span>Aktivitas Terakhir</span>
+                        ${renderRecapSortBadge('lastActive')}
+                      </div>
+                    </th>
+                    <th class="py-3.5 px-4 text-right w-28">Detail</th>
+                  </tr>
+                </thead>
+                <tbody id="recap-table-body" class="divide-y divide-slate-100 text-sm">
+                  ${renderRecapTableRowsHTML()}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMasterDataRowsHTML() {
+      const q = (state.masterSearch || '').trim().toLowerCase();
+      const filtered = state.volunteers.filter(v =>
+        v.nama.toLowerCase().includes(q) || v.nij.toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        return `<tr><td colspan="4" class="py-10 text-center text-slate-400">Tidak ada data volunteer yang cocok.</td></tr>`;
+      }
+
+      return filtered.map((v, idx) => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3 px-4 text-slate-400 text-xs font-mono">${idx + 1}</td>
+          <td class="py-3 px-4 font-bold text-slate-900">${escapeHTML(v.nama)}</td>
+          <td class="py-3 px-4">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono text-xs font-semibold">${escapeHTML(v.nij)}</span>
+          </td>
+          <td class="py-3 px-4 text-right space-x-1">
+            <button onclick="viewVolunteerRecapDetailModal('${v.id}')" class="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg" title="Lihat Recap Keaktifan">
+              <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            </button>
+            <button onclick="openEditVolunteerModal('${v.id}')" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg" title="Edit">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button onclick="deleteVolunteer('${v.id}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg" title="Hapus">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function handleMasterSearchInput(val) {
+      state.masterSearch = val;
+
+      const clearBtn = document.getElementById('master-search-clear');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !val);
+
+      const tbody = document.getElementById('master-table-body');
+      if (tbody) {
+        tbody.innerHTML = renderMasterDataRowsHTML();
+        lucide.createIcons();
+      }
+    }
+
+    function clearMasterSearch() {
+      state.masterSearch = '';
+      const input = document.getElementById('master-search-input');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      handleMasterSearchInput('');
+    }
+
+    function renderMasterDataView() {
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900">Master Data Volunteer</h1>
+              <p class="text-sm text-slate-500">Total <strong>${state.volunteers.length}</strong> volunteer terdaftar. Tersinkron dengan Supabase & Excel (.xlsx).</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="cursor-pointer px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Import Excel
+                <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelFileUpload(this)" class="hidden" />
+              </label>
+              <button onclick="exportVolunteersToExcel()"
+                class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i> Export Excel
+              </button>
+              <button onclick="openAddVolunteerModal()"
+                class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Volunteer
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="text" id="master-search-input" value="${escapeHTML(state.masterSearch || '')}"
+                oninput="handleMasterSearchInput(this.value)"
+                placeholder="Cari Nama Lengkap atau NIJ Volunteer..."
+                class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
+              <button type="button" id="master-search-clear" onclick="clearMasterSearch()"
+                class="${state.masterSearch ? '' : 'hidden'} absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 font-bold text-base leading-none">&times;</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4 w-14">No</th>
+                    <th class="py-3.5 px-4">Nama Lengkap</th>
+                    <th class="py-3.5 px-4">NIJ</th>
+                    <th class="py-3.5 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="master-table-body" class="divide-y divide-slate-100 text-sm">
+                  ${renderMasterDataRowsHTML()}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLaporanView() {
+      const q = state.reportSearch.trim().toLowerCase();
+      const locFilter = state.reportFilterLoc;
+
+      const filteredReports = state.reports.filter(r => {
+        const matchLoc = locFilter === 'ALL' || r.lokasi === locFilter;
+        const matchQ = !q ||
+          r.judulDrama.toLowerCase().includes(q) ||
+          r.namaAcara.toLowerCase().includes(q) ||
+          r.kategori.toLowerCase().includes(q) ||
+          r.pics.some(p => p.nama.toLowerCase().includes(q)) ||
+          r.volunteers.some(v => v.nama.toLowerCase().includes(q));
+        return matchLoc && matchQ;
+      });
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900">Laporan Pelayanan</h1>
+              <p class="text-sm text-slate-500">Rekap pelayanan Drama Ministry GMS, edit laporan, & link pengisian publik tanpa login.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="syncFromSupabase()"
+                class="px-3 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-4 h-4 ${state.isSyncing ? 'animate-spin' : ''}"></i> Refresh
+              </button>
+              <button onclick="openManageCategoriesModal()"
+                class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                <i data-lucide="tags" class="w-4 h-4 text-amber-600"></i> Kategori (${state.categories.length})
+              </button>
+              <button onclick="exportReportsToExcel()"
+                class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i> Export Excel
+              </button>
+              <button onclick="openNewReportModal()"
+                class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i> Buat Laporan
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-indigo-50/90 border border-indigo-200 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="link" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="font-bold text-sm text-indigo-950">Link Khusus Pengisian Laporan (Tanpa Login)</div>
+                <p class="text-xs text-indigo-800/80 mt-0.5">
+                  Bagikan link ini kepada PIC/Koordinator lapangan. Laporan otomatis masuk ke database Supabase & diteruskan ke email Sekretaris (<strong>${escapeHTML(state.settings.secretaryEmail)}</strong>).
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="copyTextToClipboard('${escapeHTML(getPublicReportUrl())}', 'Link Form Laporan Publik disalin!')"
+                class="px-3.5 py-2 rounded-xl bg-white border border-indigo-300 text-indigo-800 text-xs font-bold hover:bg-indigo-100 flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Link
+              </button>
+              <button onclick="switchToPublicReport()"
+                class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 flex items-center gap-1.5">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Form Publik
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="text" value="${escapeHTML(state.reportSearch)}"
+                oninput="state.reportSearch = this.value; render()"
+                placeholder="Cari Judul Drama, Nama Acara, PIC, atau Volunteer..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
+            </div>
+            <select onchange="state.reportFilterLoc = this.value; render()"
+              class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL" ${locFilter === 'ALL' ? 'selected' : ''}>Semua Lokasi Gereja</option>
+              <option value="GMS Surabaya Barat" ${locFilter === 'GMS Surabaya Barat' ? 'selected' : ''}>GMS Surabaya Barat</option>
+              <option value="GMS Surabaya Timur" ${locFilter === 'GMS Surabaya Timur' ? 'selected' : ''}>GMS Surabaya Timur</option>
+              <option value="GMS Surabaya Selatan" ${locFilter === 'GMS Surabaya Selatan' ? 'selected' : ''}>GMS Surabaya Selatan</option>
+              <option value="GMS Surabaya Pusat Utara" ${locFilter === 'GMS Surabaya Pusat Utara' ? 'selected' : ''}>GMS Surabaya Pusat Utara</option>
+            </select>
+          </div>
+
+          ${filteredReports.length === 0
+            ? `<div class="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                  <i data-lucide="file-x" class="w-6 h-6"></i>
+                </div>
+                <div class="font-bold text-slate-700">Belum ada laporan pelayanan</div>
+                <p class="text-xs text-slate-400">Klik tombol "Buat Laporan" atau bagikan link form publik.</p>
+              </div>`
+            : `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${filteredReports.map(r => `
+                  <div onclick="viewReportDetailModal('${r.id}')"
+                    class="cursor-pointer bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">
+                          ${escapeHTML(r.kategori)}
+                        </span>
+                        <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                          ${escapeHTML(r.project)}
+                        </span>
+                      </div>
+                      <h3 class="text-lg font-extrabold text-slate-900 leading-snug">${escapeHTML(r.judulDrama)}</h3>
+                      <div class="text-xs font-medium text-slate-600 mt-1">${escapeHTML(r.namaAcara)}</div>
+                      
+                      <div class="mt-3 space-y-1 text-xs text-slate-500">
+                        <div class="flex items-center gap-2">
+                          <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                          <span>${escapeHTML(r.hariTanggal)}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                          <span>${escapeHTML(r.lokasi)}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <i data-lucide="user-check" class="w-3.5 h-3.5 text-amber-500"></i>
+                          <span class="truncate">PIC: <strong>${escapeHTML(r.pics.map(p => p.nama).join(', '))}</strong></span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                      <span class="font-bold text-indigo-600">${r.volunteers.length} Volunteer Terlibat</span>
+                      <div class="flex items-center gap-2">
+                        <button type="button" onclick="event.stopPropagation(); viewReportDetailModal('${r.id}')"
+                          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">
+                          <i data-lucide="eye" class="w-3.5 h-3.5"></i> Detail
+                        </button>
+                        <button type="button" onclick="event.stopPropagation(); openEditReportModal('${r.id}')"
+                          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-xs transition">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>`
+          }
+        </div>
+      `;
+    }
+
+    function renderTrainingCardsHTML() {
+      const q = (state.trainingSearch || '').trim().toLowerCase();
+      const filteredTrainings = state.trainings.filter(t => {
+        if (!q) return true;
+        return (
+          (t.judul || '').toLowerCase().includes(q) ||
+          (t.hariTanggal || '').toLowerCase().includes(q) ||
+          (t.tanggal || '').toLowerCase().includes(q) ||
+          (t.lokasi || '').toLowerCase().includes(q) ||
+          (t.pembicara || '').toLowerCase().includes(q) ||
+          (t.deskripsi || '').toLowerCase().includes(q)
+        );
+      });
+
+      const isList = state.trainingViewMode === 'list';
+
+      if (state.trainings.length === 0) {
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+            </div>
+            <div class="font-bold text-slate-700">Belum ada jadwal training</div>
+            <p class="text-xs text-slate-400">Klik "Buat Training Baru" untuk membuat jadwal & link konfirmasi kehadiran.</p>
+          </div>
+        `;
+      }
+
+      if (filteredTrainings.length === 0) {
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+            <div class="font-bold text-slate-700">Training tidak ditemukan</div>
+            <p class="text-xs text-slate-400">Tidak ada jadwal training yang cocok dengan kata kunci "<strong>${escapeHTML(state.trainingSearch)}</strong>".</p>
+            <button type="button" onclick="clearTrainingSearch()"
+              class="mt-2 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+              Reset Pencarian
+            </button>
+          </div>
+        `;
+      }
+
+      if (isList) {
+        return `
+          <div class="space-y-3">
+            ${filteredTrainings.map(t => `
+              <div class="bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 p-4 sm:p-5 shadow-xs transition flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1.5 flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
+                      ${escapeHTML(t.hariTanggal)}
+                    </span>
+                    <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
+                      ${t.attendees.length} Peserta Hadir
+                    </span>
+                  </div>
+
+                  <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${escapeHTML(t.judul)}</h3>
+
+                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                    <span class="inline-flex items-center gap-1.5">
+                      <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                      ${escapeHTML(t.lokasi)}
+                    </span>
+                    ${t.pembicara ? `
+                      <span class="inline-flex items-center gap-1.5">
+                        <i data-lucide="mic" class="w-3.5 h-3.5 text-amber-500"></i>
+                        Pembicara: <strong class="text-slate-700">${escapeHTML(t.pembicara)}</strong>
+                      </span>
+                    ` : ''}
+                  </div>
+
+                  ${t.deskripsi ? `<p class="text-xs text-slate-500 pt-0.5">${escapeHTML(t.deskripsi)}</p>` : ''}
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 shrink-0">
+                  <button onclick="viewTrainingAttendeesModal('${t.id}')"
+                    class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i> Daftar Hadir (${t.attendees.length})
+                  </button>
+                  <button onclick="copyTextToClipboard('${escapeHTML(getPublicTrainingUrl(t.id))}', 'Link absensi training disalin!')"
+                    class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Link
+                  </button>
+                  <button onclick="switchToPublicTraining('${t.id}')"
+                    class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Form
+                  </button>
+                  <button onclick="openNewTrainingModal('${t.id}')"
+                    class="px-2.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold flex items-center gap-1" title="Edit">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button onclick="deleteTraining('${t.id}')"
+                    class="p-2 rounded-xl text-rose-500 hover:bg-rose-50" title="Hapus">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${filteredTrainings.map(t => `
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
+                    ${escapeHTML(t.hariTanggal)}
+                  </span>
+                  <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
+                    ${t.attendees.length} Peserta Hadir
+                  </span>
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-900">${escapeHTML(t.judul)}</h3>
+                <div class="mt-2 space-y-1 text-xs text-slate-500">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>${escapeHTML(t.lokasi)}</span>
+                  </div>
+                  ${t.pembicara ? `
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="mic" class="w-3.5 h-3.5 text-amber-500"></i>
+                      <span>Pembicara: <strong>${escapeHTML(t.pembicara)}</strong></span>
+                    </div>
+                  ` : ''}
+                  ${t.deskripsi ? `<p class="text-slate-500 pt-1">${escapeHTML(t.deskripsi)}</p>` : ''}
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-100 space-y-2">
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="copyTextToClipboard('${escapeHTML(getPublicTrainingUrl(t.id))}', 'Link absensi training disalin!')"
+                    class="flex-1 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold flex items-center justify-center gap-1.5">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Link Absensi
+                  </button>
+                  <button onclick="switchToPublicTraining('${t.id}')"
+                    class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Form
+                  </button>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                  <button onclick="viewTrainingAttendeesModal('${t.id}')"
+                    class="text-xs font-bold text-slate-700 hover:text-indigo-600 flex items-center gap-1">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i> Lihat Daftar Hadir (${t.attendees.length})
+                  </button>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="openNewTrainingModal('${t.id}')"
+                      class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold flex items-center gap-1">
+                      <i data-lucide="pencil" class="w-3 h-3"></i> Edit
+                    </button>
+                    <button onclick="deleteTraining('${t.id}')"
+                      class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50" title="Hapus">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function handleTrainingSearchInput(val) {
+      state.trainingSearch = val;
+
+      const clearBtn = document.getElementById('training-search-clear');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !val);
+      }
+
+      const container = document.getElementById('training-list-container');
+      if (container) {
+        container.innerHTML = renderTrainingCardsHTML();
+        lucide.createIcons();
+      }
+    }
+
+    function clearTrainingSearch() {
+      state.trainingSearch = '';
+      const input = document.getElementById('training-search-input');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      handleTrainingSearchInput('');
+    }
+
+    function renderTrainingView() {
+      const isList = state.trainingViewMode === 'list';
+
+      return `
+        <div class="space-y-5 fade-in">
+          <!-- Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900">Training & Konfirmasi Kehadiran</h1>
+              <p class="text-sm text-slate-500">Buat jadwal training dan bagikan link absensi publik kepada volunteer.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="syncFromSupabase()"
+                class="px-3 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-4 h-4 ${state.isSyncing ? 'animate-spin' : ''}"></i> Refresh
+              </button>
+              <button onclick="openNewTrainingModal()"
+                class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i> Buat Training Baru
+              </button>
+            </div>
+          </div>
+
+          <!-- Search Bar & Toggle Grid / List -->
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="text" id="training-search-input" value="${escapeHTML(state.trainingSearch || '')}"
+                oninput="handleTrainingSearchInput(this.value)"
+                placeholder="Cari judul training, tanggal (misal: Maret 2026), lokasi, atau pembicara..."
+                class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
+              <button type="button" id="training-search-clear" onclick="clearTrainingSearch()"
+                class="${state.trainingSearch ? '' : 'hidden'} absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 font-bold text-base leading-none">&times;</button>
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+              <span class="text-xs text-slate-500 font-medium sm:hidden">Tampilan:</span>
+              <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                <button type="button" onclick="state.trainingViewMode = 'grid'; render()"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${!isList ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'}"
+                  title="Tampilan Grid">
+                  <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Grid
+                </button>
+                <button type="button" onclick="state.trainingViewMode = 'list'; render()"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${isList ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'}"
+                  title="Tampilan List">
+                  <i data-lucide="list" class="w-3.5 h-3.5"></i> List
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wadah Daftar Training (Di-update langsung tanpa me-reset fokus input search) -->
+          <div id="training-list-container">
+            ${renderTrainingCardsHTML()}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettingsView() {
+      return `
+        <div class="max-w-2xl space-y-5 fade-in">
+          <div>
+            <h1 class="text-2xl font-extrabold text-slate-900">Pengaturan Sistem</h1>
+            <p class="text-sm text-slate-500">Konfigurasi email Sekretaris tujuan laporan pelayanan otomatis.</p>
+          </div>
+
+          <form onsubmit="saveSettingsForm(event)" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Penerima / Sekretaris <span class="text-rose-500">*</span></label>
+              <input type="text" id="set-sec-name" required value="${escapeHTML(state.settings.secretaryName)}"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Alamat Email Sekretaris <span class="text-rose-500">*</span></label>
+              <input type="email" id="set-sec-email" required value="${escapeHTML(state.settings.secretaryEmail)}"
+                placeholder="sekretaris@gms.or.id"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div class="pt-1">
+              <label class="inline-flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+                <input type="checkbox" id="set-auto-mailto" ${state.settings.autoOpenMailto ? 'checked' : ''} class="rounded text-indigo-600 w-4 h-4" />
+                <span>Otomatis buka aplikasi Email (mailto) sesaat setelah form laporan dikirim</span>
+              </label>
+            </div>
+
+            <div class="pt-2">
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Webhook / Google Apps Script Email URL <span class="text-slate-400 font-normal">(Opsional)</span></label>
+              <input type="url" id="set-webhook" value="${escapeHTML(state.settings.webhookUrl || '')}"
+                placeholder="https://script.google.com/macros/s/.../exec"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div class="pt-3 flex justify-end">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 shadow-xs">
+                Simpan Pengaturan
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function saveSettingsForm(e) {
+      e.preventDefault();
+      state.settings.secretaryName = document.getElementById('set-sec-name').value.trim();
+      state.settings.secretaryEmail = document.getElementById('set-sec-email').value.trim();
+      state.settings.autoOpenMailto = document.getElementById('set-auto-mailto').checked;
+      state.settings.webhookUrl = document.getElementById('set-webhook').value.trim();
+      saveLocalCache();
+      showToast('Pengaturan berhasil disimpan.', 'success');
+      render();
+    }
+
+    /**
+     * =========================================================================
+     * 12. MAIN LAYOUT SHELL & RENDER ENGINE
+     * =========================================================================
+     */
+    function render() {
+      const root = document.getElementById('app');
+      if (!root) return;
+
+      if (state.publicMode) {
+        if (state.publicMode.type === 'laporan') {
+          root.innerHTML = renderPublicReportPage();
+          lucide.createIcons();
+          return;
+        }
+        if (state.publicMode.type === 'training') {
+          root.innerHTML = renderPublicTrainingPage(state.publicMode.trainingId);
+          lucide.createIcons();
+          return;
+        }
+      }
+
+      const navItems = [
+        { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', icon: 'layout-dashboard' },
+        { id: 'master', label: 'Master Data', shortLabel: 'Master', icon: 'users' },
+        { id: 'laporan', label: 'Laporan Pelayanan', shortLabel: 'Laporan', icon: 'file-text' },
+        { id: 'training', label: 'Training & Absensi', shortLabel: 'Training', icon: 'graduation-cap' },
+        { id: 'recap', label: 'Recap Keaktifan', shortLabel: 'Recap', icon: 'bar-chart-3' },
+        { id: 'settings', label: 'Pengaturan', shortLabel: 'Setting', icon: 'settings' }
+      ];
+
+      let mainTabHTML = '';
+      if (state.activeTab === 'dashboard') mainTabHTML = renderDashboardView();
+      else if (state.activeTab === 'master') mainTabHTML = renderMasterDataView();
+      else if (state.activeTab === 'laporan') mainTabHTML = renderLaporanView();
+      else if (state.activeTab === 'training') mainTabHTML = renderTrainingView();
+      else if (state.activeTab === 'recap') mainTabHTML = renderRecapKeaktifanView();
+      else if (state.activeTab === 'settings') mainTabHTML = renderSettingsView();
+
+      root.innerHTML = `
+        <div class="flex-1 flex flex-col md:flex-row">
+          <aside class="hidden md:flex md:w-64 md:flex-col bg-slate-900 text-white shrink-0 sticky top-0 h-screen">
+            <div class="p-6 border-b border-slate-800 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shrink-0">
+                <i data-lucide="drama" class="w-5 h-5 text-white"></i>
+              </div>
+              <div>
+                <div class="font-extrabold text-sm leading-tight">Drama Ministry</div>
+                <div class="text-[11px] text-amber-400 font-semibold">GMS Surabaya</div>
+              </div>
+            </div>
+
+            <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+              ${navItems.map(item => {
+                const active = state.activeTab === item.id;
+                return `
+                  <button onclick="setTab('${item.id}')"
+                    class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">
+                    <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                    <span>${item.label}</span>
+                  </button>
+                `;
+              }).join('')}
+            </nav>
+
+            <div class="p-5 border-t border-slate-800 space-y-2">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Pratinjau Form Publik</div>
+              <button onclick="switchToPublicReport()"
+                class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-between transition">
+                <span>Form Laporan Publik</span>
+                <i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-400"></i>
+              </button>
+            </div>
+          </aside>
+
+          <header class="md:hidden bg-slate-900 text-white px-4 py-3.5 sticky top-0 z-30 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
+                <i data-lucide="drama" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="font-bold text-sm leading-none">Drama Ministry GMS</div>
+                <div class="text-[10px] text-amber-400 font-semibold mt-0.5">Volunteer & Service</div>
+              </div>
+            </div>
+            <button onclick="switchToPublicReport()"
+              class="text-xs font-semibold bg-white/10 px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+              <i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-400"></i> Form Publik
+            </button>
+          </header>
+
+          <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 mobile-safe-bottom">
+            ${mainTabHTML}
+          </main>
+
+          <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-30 flex justify-around items-center py-1.5 px-1 shadow-lg">
+            ${navItems.map(item => {
+              const active = state.activeTab === item.id;
+              return `
+                <button onclick="setTab('${item.id}')"
+                  class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl flex-1 transition ${active ? 'text-indigo-600 font-bold' : 'text-slate-500 font-medium'}">
+                  <i data-lucide="${item.icon}" class="w-5 h-5 mb-0.5"></i>
+                  <span class="text-[10px] truncate max-w-[58px]">${item.shortLabel}</span>
+                </button>
+              `;
+            }).join('')}
+          </nav>
+        </div>
+      `;
+
+      lucide.createIcons();
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalCache();
+      checkRouteFromHash();
+      render();
+      syncFromSupabase();
+    });
+  </script>
+</body>
+</html>
