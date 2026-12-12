@@ -1395,12 +1395,8 @@
         showToast('Mohon lengkapi semua kolom wajib bertanda *.', 'error');
         return;
       }
-      if (pics.length === 0) {
-        showToast('Pilih minimal 1 PIC Pelayanan.', 'warning');
-        return;
-      }
-      if (volunteers.length === 0) {
-        showToast('Pilih minimal 1 Volunteer yang melayani.', 'warning');
+      if (pics.length + volunteers.length + scriptWriters.length === 0) {
+        showToast('Minimal harus ada 1 nama yang diisi (PIC Pelayanan, Volunteer Terlibat, atau Script Writer).', 'warning');
         return;
       }
 
@@ -1695,8 +1691,12 @@ Sistem Manajemen Pelayanan Drama Ministry GMS`;
 
           <hr class="border-slate-100" />
 
-          ${renderMultiPersonPicker('reportPics', 'PIC Pelayanan (Bisa pilih lebih dari 1)', 'Ketik Nama atau NIJ PIC...', true)}
-          ${renderMultiPersonPicker('reportVolunteers', 'Volunteer Terlibat (Bisa pilih lebih dari 1)', 'Ketik Nama atau NIJ Volunteer...', true)}
+          <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl px-3.5 py-2.5 text-xs text-indigo-800">
+            Minimal harus ada <strong>1 nama</strong> yang diisi di salah satu peran (PIC Pelayanan, Volunteer Terlibat, atau Script Writer).
+          </div>
+
+          ${renderMultiPersonPicker('reportPics', 'PIC Pelayanan (Bisa pilih lebih dari 1)', 'Ketik Nama atau NIJ PIC...', false)}
+          ${renderMultiPersonPicker('reportVolunteers', 'Volunteer Terlibat (Bisa pilih lebih dari 1)', 'Ketik Nama atau NIJ Volunteer...', false)}
           ${renderMultiPersonPicker('reportScriptWriters', 'Script Writer', 'Cari Nama / NIJ Script Writer (Opsional)...', false)}
 
           ${isEdit ? `
