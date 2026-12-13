@@ -1,0 +1,23 @@
+{
+  "name": "Drama Ministry - GMS Management",
+  "short_name": "Drama Ministry",
+  "description": "Aplikasi Manajemen Volunteer, Laporan Pelayanan & Absensi Training Drama Ministry GMS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
